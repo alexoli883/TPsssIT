@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'elaborazione concorrente · TPSsssIT</title>
+<meta name="description" content="Elaborazione sequenziale e concorrente, grafo delle precedenze con ordinamento totale e parziale, processi indipendenti e interagenti, i costrutti fork-join e cobegin-coend e la semplificazione delle precedenze, con due animazioni ed esercizi in fondo a ogni capitolo.">
+<meta name="theme-color" content="#08172A">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script src="../assets/js/theme.js"></script>
+<style>
+  /* --- schemi disegnati a mano --- */
+  .hand-svg { display:block; width:100%; height:auto; margin:0 auto; }
+  .hand-svg text { font-family:var(--font-sans); font-size:12px; text-anchor:middle; fill:var(--text); }
+  .hand-svg .soft { fill:var(--muted); font-size:11px; }
+  .hand-svg .ttl { font-weight:700; fill:var(--text-soft); }
+  .hand-svg .box { fill:var(--surface-2); stroke:var(--border-strong); stroke-width:1.2; }
+  .hand-svg .box-soft { fill:color-mix(in srgb, var(--gold) 9%, var(--surface)); stroke:var(--border); }
+  .hand-svg .ln { stroke:var(--text-soft); stroke-width:1.4; fill:none; }
+  .hand-svg .bar1 { fill:var(--gold); }
+  .hand-svg .bar2 { fill:var(--accent); }
+
+  /* --- animazione: ordinamento totale e parziale --- */
+  .race { display:grid; gap:1.4rem; grid-template-columns:repeat(auto-fit, minmax(min(100%, 200px), 1fr)); align-items:start; }
+  .race h4 { margin:0 0 .6rem; text-align:center; font-size:.85rem; color:var(--text-soft); font-weight:600; }
+  .race .cnt { margin:.6rem 0 0; text-align:center; font-family:var(--font-mono); font-size:.85rem; color:var(--muted); }
+  .race .cnt b { color:var(--gold); }
+
+  /* --- schemi SVG: grafi di Holt e grafi delle precedenze --- */
+  .gsvg { display:block; width:100%; height:auto; margin:0 auto; overflow:visible; }
+  .gsvg text { font-family:var(--font-sans); font-size:12px; text-anchor:middle; fill:var(--text); }
+  .gsvg .gnote { font-size:11px; fill:var(--muted); font-style:italic; }
+  .gsvg .ggroup-l { font-style:normal; font-weight:700; fill:var(--accent); }
+  .gn circle, .gn rect { fill:var(--surface-2); stroke:var(--border-strong); stroke-width:1.4; transition:fill .25s, stroke .25s; }
+  .gn .gn-dot { fill:var(--gold); stroke:none; }
+  .gn.is-run circle, .gn.is-run rect { fill:color-mix(in srgb, var(--accent) 38%, var(--surface)); stroke:var(--accent); stroke-width:2; }
+  .gn.is-done circle, .gn.is-done rect { fill:color-mix(in srgb, var(--gold) 30%, var(--surface)); stroke:var(--gold); }
+  .gp { stroke:var(--text-soft); stroke-width:1.4; }
+  .gp.hl { stroke:var(--accent); stroke-width:2.6; stroke-dasharray:6 4; }
+  .mk-p { fill:var(--text-soft); }
+  .mk-a { fill:var(--gold); }
+  .mk-q { fill:var(--accent); }
+  .ga { stroke:var(--gold); stroke-width:1.7; }
+  .gq { stroke:var(--accent); stroke-width:1.7; stroke-dasharray:5 4; }
+  .gr rect { fill:color-mix(in srgb, var(--gold) 9%, var(--surface)); stroke:var(--border); stroke-width:1.2; }
+  .gr-dot { fill:var(--text); }
+  .gsvg .gr-l { font-size:10px; text-anchor:end; fill:var(--muted); }
+  .ggroup { fill:color-mix(in srgb, var(--accent) 8%, transparent); stroke:var(--accent); stroke-dasharray:5 4; }
+
+  /* più schemi affiancati, che vanno a capo su schermo stretto */
+  .gfig { display:grid; gap:1.2rem 1.6rem; grid-template-columns:repeat(auto-fit, minmax(min(100%, 210px), 1fr)); align-items:end; }
+  .gfig .cap { margin:.45rem 0 0; text-align:center; font-size:.8rem; color:var(--muted); }
+
+  /* legenda dei grafi di Holt */
+  .g-legend { display:flex; flex-wrap:wrap; gap:.4rem 1.2rem; margin-top:1rem; font-size:.8rem; color:var(--text-soft); }
+  .g-legend span { display:inline-flex; align-items:center; gap:.45rem; }
+  .g-legend i { display:block; width:26px; border-top:2px solid var(--gold); }
+  .g-legend i.q { border-top:2px dashed var(--accent); }
+
+  /* stepper (riduzione dei grafi, semplificazione) */
+  .step-pane[hidden] { display:none; }
+  .step-text { margin:1rem 0 0; color:var(--text-soft); font-size:.95rem; min-height:3.2em; }
+
+  /* esercizi in fondo ai capitoli */
+  .quiz-label { margin-top:1.8rem !important; font-size:.8rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--gold); }
+  .prose ol.mc > li { margin-top:.8rem; }
+  .prose ol.mc ol { list-style:lower-alpha; margin-top:.3rem; }
+  .prose ol.mc ol li { margin-top:.1rem; }
+  .vf td:first-child { width:2.2rem; font-family:var(--font-mono); color:var(--muted); }
+  .vf td:last-child { width:4.6rem; white-space:nowrap; font-family:var(--font-mono); font-weight:700; color:var(--muted); letter-spacing:.2em; }
+  .ex .ex-t { font-weight:700; color:var(--text); }
+  .ex .ex-t .ex-n { margin-right:.5rem; }
+
+  /* mappa concettuale (albero) */
+  .cmap { padding:1.1rem 1.2rem; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--surface); }
+  .prose .cmap ul { list-style:none; margin:.35rem 0 0 .55rem; padding-left:1rem; border-left:2px solid var(--border); }
+  .prose .cmap li { margin:.4rem 0; }
+  .cm-node { display:inline-block; padding:.14rem .6rem; border:1px solid var(--border-strong); border-radius:8px;
+             background:var(--surface-2); color:var(--text); font-weight:600; font-size:.86rem; }
+  .cm-node.root { background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+  .cm-rel { margin-right:.45rem; font-size:.8rem; font-style:italic; color:var(--muted); }
+  .demo-controls .btn[aria-pressed="true"] { border-color:var(--gold); color:var(--gold); }
+  .demo-controls .btn:disabled { opacity:.45; cursor:default; }
+
+</style>
+</head>
+<body class="page">
+
+<div class="read-progress"></div>
+<a class="skip-link" href="#main">Vai al contenuto</a>
+<div class="bg-aura" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="py-body" d="M20 8.2C13 8.2 8.5 10 8.5 13.5S13 17.5 16 17.5 23.5 18.6 23.5 22 19 26.8 12 26.8 5.5 25.5 5.5 25.5"/><ellipse class="py-head" cx="21.5" cy="8" rx="4.2" ry="3.3"/><circle class="py-eye" cx="22.6" cy="6.9" r="1"/><path class="py-tongue" d="M25.6 8.4h2.6l1.4-1.3M28.2 8.4l1.4 1.3"/></svg></span>
+      <span class="brand-text"><b>TPS<span class="hiss" aria-hidden="true"><i>s</i><i>s</i><i>s</i></span>IT</b></span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="../terzo-anno/index.html">Terzo anno</a></li>
+      <li><a href="index.html" class="is-active">Quarto anno</a></li>
+      <li><a href="../quinto-anno/index.html">Quinto anno</a></li>
+    </ul>
+    <div class="nav-tools">
+      <button class="theme-toggle" type="button" aria-label="Passa al tema chiaro" aria-pressed="false">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <button class="nav-burger" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="navLinks"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <section class="page-hero" style="padding-bottom:0">
+    <ul class="breadcrumb">
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="index.html">Quarto anno</a></li>
+      <li aria-current="page">L'elaborazione concorrente</li>
+    </ul>
+    <h1>L'elaborazione concorrente</h1>
+    <p class="lead">
+      Finora hai scritto programmi per un esecutore che fa una cosa alla volta. Ma un server Web, un
+      videogioco a più giocatori o un robot devono fare tante cose <em>insieme</em>. Qui impariamo a
+      capire quali istruzioni possono davvero andare in parallelo, a disegnarlo con il grafo delle
+      precedenze e a scriverlo con i costrutti <strong>fork-join</strong> e <strong>cobegin-coend</strong>.
+    </p>
+    <div class="stats-row">
+      <span class="stat-pill">Teoria · <b>Unità 1</b></span>
+      <span class="stat-pill">Capitoli <b>4-5</b></span>
+      <span class="stat-pill">Lettura <b>30</b> min</span>
+      <span class="stat-pill">Con <b>2 animazioni</b></span>
+    </div>
+  </section>
+
+  <div class="doc-layout">
+
+    <nav class="toc" id="toc" aria-label="Indice della dispensa">
+      <p class="toc-title">In questa dispensa</p>
+    </nav>
+
+    <article class="prose">
+
+      <!-- =============================================================== -->
+      <h2>4 · L'elaborazione concorrente</h2>
+
+      <h3>Elaborazione sequenziale</h3>
+      <p>
+        La programmazione imperativa che si impara nei primi corsi ha come riferimento un
+        <strong>esecutore sequenziale</strong>: una macchina che svolge una sola azione alla volta, seguendo
+        un programma sequenziale.
+      </p>
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Elaborazione sequenziale</b>
+          È l'esecuzione di un programma che genera un processo sequenziale, con un
+          <strong>ordinamento totale</strong> delle azioni eseguite.
+        </p>
+      </div>
+      <p>
+        È un concetto fondamentale: il teorema di Böhm-Jacopini mette la <em>sequenza</em> fra le tre
+        strutture di base, e gli algoritmi del paradigma imperativo sono sequenze finite di istruzioni
+        durante le quali l'elaboratore passa per una serie di stati predefinita. Anche l'esecutore usato
+        finora è una macchina sequenziale basata sul modello di <strong>Von Neumann</strong>, con una sola
+        unità di elaborazione (una CPU).
+      </p>
+      <p>
+        Non tutti gli elaboratori però hanno una sola CPU, e alcune attività del processore si possono
+        parallelizzare: per esempio le lunghe fasi di input, che sprecano moltissimo tempo macchina nei
+        processi molto interattivi, si possono ridurre lavorando in parallelo. Ci sono poi applicazioni che
+        per loro natura svolgono attività parallele — server Web, videogame a più giocatori, robot — e che
+        la programmazione sequenziale non riesce a descrivere con naturalezza. Serve un modello per
+        programmare un <strong>esecutore concorrente</strong>, capace di eseguire più istruzioni
+        contemporaneamente.
+      </p>
+
+      <h3>Programmazione concorrente</h3>
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Programmazione concorrente</b>
+          Sono le tecniche e gli strumenti usati per descrivere il comportamento di più attività o processi
+          che si vogliono far eseguire contemporaneamente in un sistema di calcolo (<em>processi paralleli</em>).
+        </p>
+      </div>
+      <p>«Contemporaneamente» però può voler dire due cose diverse:</p>
+      <ul>
+        <li>
+          <strong>parallelismo fisico</strong> (elaborazione contemporanea <em>reale</em>): c'è solo se
+          l'esecutore ha un'architettura <strong>multiprocessore</strong>, con più processori che eseguono
+          ciascuno un programma;
+        </li>
+        <li>
+          <strong>parallelismo virtuale</strong>: nei sistemi <strong>monoprocessore</strong> il parallelismo
+          è solo apparente, ottenuto con la multiprogrammazione. I processi evolvono «in parallelo» grazie
+          ai quanti di tempo che lo scheduling del sistema operativo assegna a turno a ciascuno.
+        </li>
+      </ul>
+
+      <figure>
+        <div class="demo">
+          <div class="demo-head">Parallelismo fisico e parallelismo virtuale</div>
+          <div class="demo-stage">
+            <svg class="hand-svg" viewBox="0 0 540 130" style="max-width:600px" role="img"
+                 aria-label="A sinistra P1 e P2 avanzano nello stesso tempo su due processori; a destra P1 e P2 si alternano a turno sull'unico processore.">
+              <defs><marker id="ax" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker></defs>
+              <text class="ttl" x="135" y="16">Parallelismo fisico</text>
+              <text class="ttl" x="405" y="16">Parallelismo virtuale</text>
+              <text class="soft" x="22" y="48">P1</text><text class="soft" x="22" y="80">P2</text>
+              <rect class="bar1" x="40" y="38" width="200" height="14" rx="3"/>
+              <rect class="bar2" x="40" y="70" width="200" height="14" rx="3"/>
+              <line class="ln" x1="36" y1="100" x2="250" y2="100" marker-end="url(#ax)"/><text class="soft" x="256" y="116">t</text>
+              <text class="soft" x="292" y="48">P1</text><text class="soft" x="292" y="80">P2</text>
+              <rect class="bar1" x="310" y="38" width="40" height="14" rx="3"/>
+              <rect class="bar2" x="350" y="70" width="40" height="14" rx="3"/>
+              <rect class="bar1" x="390" y="38" width="40" height="14" rx="3"/>
+              <rect class="bar2" x="430" y="70" width="40" height="14" rx="3"/>
+              <rect class="bar1" x="470" y="38" width="40" height="14" rx="3"/>
+              <line class="ln" x1="306" y1="100" x2="520" y2="100" marker-end="url(#ax)"/><text class="soft" x="526" y="116">t</text>
+            </svg>
+          </div>
+        </div>
+        <figcaption>Con due processori P1 e P2 avanzano davvero insieme; con uno solo si alternano così in fretta da sembrare simultanei.</figcaption>
+      </figure>
+
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">🖥️</span>
+        <p>
+          <b>Il sistema operativo è un programma concorrente</b>
+          È l'esempio più eclatante: assegna le risorse hardware ai processi utente che le chiedono,
+          cercando di usarle nel modo più efficiente. Le sue attività vanno eseguite in modo concorrente per
+          permettere l'esecuzione contemporanea di più programmi, e interagiscono sia in modo
+          <em>indiretto</em> (occupando risorse comuni) sia in modo <em>diretto</em> (scambiandosi
+          informazioni sullo stato delle risorse e dei programmi). In un sistema multiprogrammato programmi
+          utente e funzioni del sistema operativo sono un insieme di processi che competono per le stesse risorse.
+        </p>
+      </div>
+
+      <h3>Processi concorrenti</h3>
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Processi concorrenti</b>
+          Due processi si dicono <strong>concorrenti</strong> se la prima operazione di uno dei due inizia
+          prima che sia completata l'ultima operazione dell'altro.
+        </p>
+      </div>
+
+      <h3>Il grafo delle precedenze</h3>
+      <p>
+        In un processo sequenziale gli eventi sono <strong>totalmente ordinati</strong>: se li disegniamo
+        con un grafo orientato otteniamo una lista, e l'ordine di esecuzione è sempre lo stesso.
+      </p>
+      <figure>
+        <svg class="gsvg" viewBox="0 0 500 56" role="img" aria-label="Processo sequenziale: inizio, A, B, C, D, fine in fila" style="max-width:520px"><defs><marker id="m14p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m14a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m14q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="i-A" x1="76.4" y1="28" x2="110" y2="28" marker-end="url(#m14p)"/><line class="gp" data-e="A-B" x1="148" y1="28" x2="190" y2="28" marker-end="url(#m14p)"/><line class="gp" data-e="B-C" x1="228" y1="28" x2="270" y2="28" marker-end="url(#m14p)"/><line class="gp" data-e="C-D" x1="308" y1="28" x2="350" y2="28" marker-end="url(#m14p)"/><line class="gp" data-e="D-f" x1="388" y1="28" x2="429.4" y2="28" marker-end="url(#m14p)"/></g><g class="gn" data-n="i"><rect x="4.6" y="13" width="70.8" height="30" rx="15"/><text x="40" y="32.5">inizio</text></g><g class="gn" data-n="A"><circle cx="130" cy="28" r="17"/><text x="130" y="32.5">A</text></g><g class="gn" data-n="B"><circle cx="210" cy="28" r="17"/><text x="210" y="32.5">B</text></g><g class="gn" data-n="C"><circle cx="290" cy="28" r="17"/><text x="290" y="32.5">C</text></g><g class="gn" data-n="D"><circle cx="370" cy="28" r="17"/><text x="370" y="32.5">D</text></g><g class="gn" data-n="f"><rect x="432.4" y="13" width="55.2" height="30" rx="15"/><text x="460" y="32.5">fine</text></g></svg>
+        <figcaption>Un processo sequenziale: il grafo è una semplice lista.</figcaption>
+      </figure>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Grafo delle precedenze</b>
+          È un grafo che descrive l'ordine con cui le azioni (o gli eventi) vengono eseguite nel tempo.
+          Si chiama anche <em>diagramma delle precedenze</em>.
+        </p>
+      </div>
+
+      <p>
+        Nei processi paralleli invece l'ordinamento non è completo: per alcune istruzioni l'esecutore «è
+        libero» di scegliere quale iniziare prima, senza compromettere il risultato. Nell'elaborazione
+        parallela le istruzioni seguono un <strong>ordinamento parziale</strong>, e il grafo delle
+        precedenze serve proprio a descrivere questa libertà.
+      </p>
+      <ul>
+        <li>In un processo <strong>sequenziale</strong> il grafo delle precedenze degenera in una <strong>lista ordinata</strong>.</li>
+        <li>In un processo <strong>parallelo</strong> il grafo è un <strong>grafo orientato aciclico</strong>: i percorsi alternativi indicano che più istruzioni possono essere eseguite contemporaneamente.</li>
+      </ul>
+      <p>I simboli usati sono questi (ogni nodo è un'attività, cioè un'istruzione o una sequenza di istruzioni; ogni freccia è un vincolo di precedenza):</p>
+      <div class="gfig">
+        <div><svg class="gsvg" viewBox="0 0 150 50" role="img" aria-label="Attivita seriale: A poi B" style="max-width:170px"><defs><marker id="m15p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m15a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m15q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="48" y1="25" x2="100" y2="25" marker-end="url(#m15p)"/></g><g class="gn" data-n="A"><circle cx="30" cy="25" r="17"/><text x="30" y="29.5">A</text></g><g class="gn" data-n="B"><circle cx="120" cy="25" r="17"/><text x="120" y="29.5">B</text></g></svg><p class="cap"><strong>Attività seriale</strong>: B inizia dopo il termine di A.</p></div>
+        <div><svg class="gsvg" viewBox="0 0 150 120" role="img" aria-label="Inizio attivita parallelizzabile: dopo A, B e C in parallelo" style="max-width:170px"><defs><marker id="m16p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m16a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m16q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="46.8" y1="53.5" x2="101.4" y2="32.2" marker-end="url(#m16p)"/><line class="gp" data-e="A-C" x1="46.8" y1="66.5" x2="101.4" y2="87.8" marker-end="url(#m16p)"/></g><g class="gn" data-n="A"><circle cx="30" cy="60" r="17"/><text x="30" y="64.5">A</text></g><g class="gn" data-n="B"><circle cx="120" cy="25" r="17"/><text x="120" y="29.5">B</text></g><g class="gn" data-n="C"><circle cx="120" cy="95" r="17"/><text x="120" y="99.5">C</text></g></svg><p class="cap"><strong>Inizio attività parallelizzabile</strong>: B e C possono essere eseguite in parallelo dopo il termine di A.</p></div>
+        <div><svg class="gsvg" viewBox="0 0 150 120" role="img" aria-label="Termine attivita parallelizzabile: A dopo B e C" style="max-width:170px"><defs><marker id="m17p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m17a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m17q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="B-A" x1="46.8" y1="31.5" x2="101.4" y2="52.8" marker-end="url(#m17p)"/><line class="gp" data-e="C-A" x1="46.8" y1="88.5" x2="101.4" y2="67.2" marker-end="url(#m17p)"/></g><g class="gn" data-n="B"><circle cx="30" cy="25" r="17"/><text x="30" y="29.5">B</text></g><g class="gn" data-n="C"><circle cx="30" cy="95" r="17"/><text x="30" y="99.5">C</text></g><g class="gn" data-n="A"><circle cx="120" cy="60" r="17"/><text x="120" y="64.5">A</text></g></svg><p class="cap"><strong>Termine attività parallelizzabile</strong>: A può partire solo dopo il completamento sia di B sia di C.</p></div>
+      </div>
+
+      <h3>Esempio: il minore fra tre numeri</h3>
+      <p>Prendiamo un algoritmo che legge tre numeri e trova il minore. Ecco la pseudocodifica sequenziale:</p>
+      <div class="code-block"><div class="code-head"><span class="lang">Pseudocodifica</span></div><pre><code>   <span class="tok-key">inizio</span>
+<span class="tok-num">1</span>. <span class="tok-key">leggi</span> a;
+<span class="tok-num">2</span>. <span class="tok-key">leggi</span> b;
+<span class="tok-num">3</span>. <span class="tok-key">leggi</span> c;
+<span class="tok-num">4</span>. d ← min(a,b);
+<span class="tok-num">5</span>. d ← min(d,c);
+<span class="tok-num">6</span>. <span class="tok-key">scrivi</span> d;
+   <span class="tok-key">fine</span></code></pre></div>
+      <p>
+        Scritte così, le istruzioni formano una lista. Ma quali vincoli di precedenza sono davvero
+        necessari? <em>leggi a</em> e <em>leggi b</em> non devono per forza avvenire in quest'ordine:
+        possono anche avvenire in parallelo. Anche <em>leggi c</em> può essere eseguita dopo l'istruzione 4
+        o in parallelo con essa. Le istruzioni 5 e 6, invece, devono per forza chiudere la sequenza.
+      </p>
+      <div class="gfig">
+        <div><svg class="gsvg" viewBox="0 0 300 334" role="img" aria-label="Primo grafo del minore fra tre numeri" style="max-width:320px"><defs><marker id="m18p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m18a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m18q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="i-la" x1="129.3" y1="38" x2="98.3" y2="62" marker-end="url(#m18p)"/><line class="gp" data-e="i-lb" x1="170.7" y1="38" x2="201.7" y2="62" marker-end="url(#m18p)"/><line class="gp" data-e="la-dab" x1="75" y1="96" x2="75" y2="120" marker-end="url(#m18p)"/><line class="gp" data-e="lb-dab" x1="184.7" y1="95.6" x2="121.6" y2="120" marker-end="url(#m18p)"/><line class="gp" data-e="lb-lc" x1="225" y1="96" x2="225" y2="120" marker-end="url(#m18p)"/><line class="gp" data-e="dab-ddc" x1="95.7" y1="154" x2="126.7" y2="178" marker-end="url(#m18p)"/><line class="gp" data-e="lc-ddc" x1="204.3" y1="154" x2="173.3" y2="178" marker-end="url(#m18p)"/><line class="gp" data-e="ddc-sd" x1="150" y1="212" x2="150" y2="236" marker-end="url(#m18p)"/><line class="gp" data-e="sd-f" x1="150" y1="270" x2="150" y2="294" marker-end="url(#m18p)"/></g><g class="gn" data-n="i"><rect x="114.6" y="7" width="70.8" height="30" rx="15"/><text x="150" y="26.5">Inizio</text></g><g class="gn" data-n="la"><rect x="35.7" y="65" width="78.6" height="30" rx="15"/><text x="75" y="84.5">leggi a</text></g><g class="gn" data-n="lb"><rect x="185.7" y="65" width="78.6" height="30" rx="15"/><text x="225" y="84.5">leggi b</text></g><g class="gn" data-n="dab"><rect x="12.3" y="123" width="125.4" height="30" rx="15"/><text x="75" y="142.5">d ← min(a, b)</text></g><g class="gn" data-n="lc"><rect x="185.7" y="123" width="78.6" height="30" rx="15"/><text x="225" y="142.5">leggi c</text></g><g class="gn" data-n="ddc"><rect x="87.3" y="181" width="125.4" height="30" rx="15"/><text x="150" y="200.5">d ← min(d, c)</text></g><g class="gn" data-n="sd"><rect x="106.8" y="239" width="86.4" height="30" rx="15"/><text x="150" y="258.5">scrivi d</text></g><g class="gn" data-n="f"><rect x="122.4" y="297" width="55.2" height="30" rx="15"/><text x="150" y="316.5">Fine</text></g></svg><p class="cap">Un primo grafo possibile.</p></div>
+        <div><svg class="gsvg" viewBox="0 0 300 334" role="img" aria-label="Secondo grafo del minore fra tre numeri" style="max-width:320px"><defs><marker id="m19p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m19a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m19q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="i-la" x1="129.3" y1="38" x2="98.3" y2="62" marker-end="url(#m19p)"/><line class="gp" data-e="i-lc" x1="170.7" y1="38" x2="201.7" y2="62" marker-end="url(#m19p)"/><line class="gp" data-e="la-lb" x1="75" y1="96" x2="75" y2="120" marker-end="url(#m19p)"/><line class="gp" data-e="la-dac" x1="115.3" y1="95.6" x2="178.4" y2="120" marker-end="url(#m19p)"/><line class="gp" data-e="lc-dac" x1="225" y1="96" x2="225" y2="120" marker-end="url(#m19p)"/><line class="gp" data-e="lb-ddb" x1="95.7" y1="154" x2="126.7" y2="178" marker-end="url(#m19p)"/><line class="gp" data-e="dac-ddb" x1="204.3" y1="154" x2="173.3" y2="178" marker-end="url(#m19p)"/><line class="gp" data-e="ddb-sd" x1="150" y1="212" x2="150" y2="236" marker-end="url(#m19p)"/><line class="gp" data-e="sd-f" x1="150" y1="270" x2="150" y2="294" marker-end="url(#m19p)"/></g><g class="gn" data-n="i"><rect x="114.6" y="7" width="70.8" height="30" rx="15"/><text x="150" y="26.5">Inizio</text></g><g class="gn" data-n="la"><rect x="35.7" y="65" width="78.6" height="30" rx="15"/><text x="75" y="84.5">leggi a</text></g><g class="gn" data-n="lc"><rect x="185.7" y="65" width="78.6" height="30" rx="15"/><text x="225" y="84.5">leggi c</text></g><g class="gn" data-n="lb"><rect x="35.7" y="123" width="78.6" height="30" rx="15"/><text x="75" y="142.5">leggi b</text></g><g class="gn" data-n="dac"><rect x="162.3" y="123" width="125.4" height="30" rx="15"/><text x="225" y="142.5">d ← min(a, c)</text></g><g class="gn" data-n="ddb"><rect x="87.3" y="181" width="125.4" height="30" rx="15"/><text x="150" y="200.5">d ← min(d, b)</text></g><g class="gn" data-n="sd"><rect x="106.8" y="239" width="86.4" height="30" rx="15"/><text x="150" y="258.5">scrivi d</text></g><g class="gn" data-n="f"><rect x="122.4" y="297" width="55.2" height="30" rx="15"/><text x="150" y="316.5">Fine</text></g></svg><p class="cap">Un secondo grafo, anch'esso corretto: <em>leggi b</em> sta sul ramo di <em>leggi a</em> e si calcola prima min(a, c).</p></div>
+      </div>
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">⚠️</span>
+        <p>
+          <b>Non esiste un solo grafo giusto</b>
+          Lo stesso algoritmo può avere più grafi delle precedenze, tutti logicamente corretti. Quelli
+          dell'esempio sono entrambi grafi a <strong>ordinamento parziale</strong>.
+        </p>
+      </div>
+
+      <h3>Esempio: ordinamento totale e parziale</h3>
+      <p>Valutiamo l'espressione:</p>
+      <p style="text-align:center;font-family:var(--font-mono);color:var(--text)">(2 × 6) + (1 + 4) × (5 − 2)</p>
+      <p>
+        Qui le precedenze le detta la matematica: prima le operazioni dentro le parentesi, poi la precedenza
+        degli operatori (prima × e ÷, poi + e −). Ma fra le parentesi non c'è nessun obbligo di ordine:
+        possiamo calcolare prima (1 + 4) e poi (2 × 6), o viceversa, senza cambiare il risultato. Confrontiamo
+        il grafo a ordinamento totale con quello a ordinamento parziale: avvia l'animazione e conta i passi.
+      </p>
+
+      <div class="demo" id="raceDemo">
+        <div class="demo-head">Lo stesso calcolo, in sequenza e in parallelo</div>
+        <div class="demo-stage">
+          <div class="race">
+            <div id="raceSeq">
+              <h4>Ordinamento totale</h4>
+              <svg class="gsvg" viewBox="0 0 180 276" role="img" aria-label="Grafo a ordinamento totale: cinque operazioni in fila" style="max-width:200px"><defs><marker id="m20p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m20a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m20q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="t1-t2" x1="90" y1="38" x2="90" y2="62" marker-end="url(#m20p)"/><line class="gp" data-e="t2-t3" x1="90" y1="96" x2="90" y2="120" marker-end="url(#m20p)"/><line class="gp" data-e="t3-t4" x1="90" y1="154" x2="90" y2="178" marker-end="url(#m20p)"/><line class="gp" data-e="t4-t5" x1="90" y1="212" x2="90" y2="236" marker-end="url(#m20p)"/></g><g class="gn" data-n="t1"><rect x="39" y="7" width="102" height="30" rx="15"/><text x="90" y="26.5">2 × 6 = 12</text></g><g class="gn" data-n="t2"><rect x="42.9" y="65" width="94.2" height="30" rx="15"/><text x="90" y="84.5">1 + 4 = 5</text></g><g class="gn" data-n="t3"><rect x="42.9" y="123" width="94.2" height="30" rx="15"/><text x="90" y="142.5">5 − 2 = 3</text></g><g class="gn" data-n="t4"><rect x="39" y="181" width="102" height="30" rx="15"/><text x="90" y="200.5">5 × 3 = 15</text></g><g class="gn" data-n="t5"><rect x="31.2" y="239" width="117.6" height="30" rx="15"/><text x="90" y="258.5">12 + 15 = 27</text></g></svg>
+              <p class="cnt">passi: <b id="raceSeqN">0</b></p>
+            </div>
+            <div id="racePar">
+              <h4>Ordinamento parziale</h4>
+              <svg class="gsvg" viewBox="0 0 340 276" role="img" aria-label="Grafo a ordinamento parziale: le tre parentesi in parallelo" style="max-width:360px"><defs><marker id="m21p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m21a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m21q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="i-p1" x1="139.7" y1="38" x2="94.1" y2="62" marker-end="url(#m21p)"/><line class="gp" data-e="i-p2" x1="170" y1="38" x2="170" y2="62" marker-end="url(#m21p)"/><line class="gp" data-e="i-p3" x1="200.3" y1="38" x2="245.9" y2="62" marker-end="url(#m21p)"/><line class="gp" data-e="p2-p4" x1="185.2" y1="96" x2="207.9" y2="120" marker-end="url(#m21p)"/><line class="gp" data-e="p3-p4" x1="264.8" y1="96" x2="242.1" y2="120" marker-end="url(#m21p)"/><line class="gp" data-e="p1-p5" x1="75.2" y1="96" x2="152.9" y2="178" marker-end="url(#m21p)"/><line class="gp" data-e="p4-p5" x1="209.8" y1="154" x2="187.1" y2="178" marker-end="url(#m21p)"/><line class="gp" data-e="p5-f" x1="170" y1="212" x2="170" y2="236" marker-end="url(#m21p)"/></g><g class="gn" data-n="i"><rect x="134.6" y="7" width="70.8" height="30" rx="15"/><text x="170" y="26.5">Inizio</text></g><g class="gn" data-n="p1"><rect x="9" y="65" width="102" height="30" rx="15"/><text x="60" y="84.5">2 × 6 = 12</text></g><g class="gn" data-n="p2"><rect x="122.9" y="65" width="94.2" height="30" rx="15"/><text x="170" y="84.5">1 + 4 = 5</text></g><g class="gn" data-n="p3"><rect x="232.9" y="65" width="94.2" height="30" rx="15"/><text x="280" y="84.5">5 − 2 = 3</text></g><g class="gn" data-n="p4"><rect x="174" y="123" width="102" height="30" rx="15"/><text x="225" y="142.5">5 × 3 = 15</text></g><g class="gn" data-n="p5"><rect x="111.2" y="181" width="117.6" height="30" rx="15"/><text x="170" y="200.5">12 + 15 = 27</text></g><g class="gn" data-n="f"><rect x="142.4" y="239" width="55.2" height="30" rx="15"/><text x="170" y="258.5">Fine</text></g></svg>
+              <p class="cnt">passi: <b id="raceParN">0</b></p>
+            </div>
+          </div>
+          <p class="step-text" id="raceText" aria-live="polite">Ogni passo, l'esecutore svolge tutte le operazioni che hanno già i loro dati.</p>
+        </div>
+        <div class="demo-controls">
+          <button class="btn btn-ghost btn-sm" id="racePlay" type="button">▶ Avvia</button>
+          <button class="btn btn-ghost btn-sm" id="raceStep" type="button">Passo ▶</button>
+          <button class="btn btn-ghost btn-sm" id="raceReset" type="button">↺ Azzera</button>
+          <span class="spacer"></span>
+          <span class="demo-note">azzurro = in esecuzione · verde = completata</span>
+        </div>
+      </div>
+
+      <h3>Scomposizione sequenziale</h3>
+      <p>
+        Un processo non sequenziale (parallelo) è l'elaborazione contemporanea di più processi
+        sequenziali, che quindi si possono studiare, descrivere e programmare uno per uno.
+      </p>
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Scomposizione sequenziale</b>
+          Un processo non sequenziale può essere scomposto in un insieme di processi sequenziali che
+          possono essere eseguiti contemporaneamente.
+        </p>
+      </div>
+      <p>
+        Lo studio dei processi paralleli si riduce così a quello di tanti processi sequenziali, da risolvere
+        ciascuno con la programmazione classica. Per descrivere correttamente la concorrenza bisogna però
+        distinguere due tipi di attività: quelle <strong>completamente indipendenti</strong> e quelle
+        <strong>interagenti</strong>.
+      </p>
+
+      <h3>Processi indipendenti</h3>
+      <p>
+        È il caso più semplice. Che vengano eseguiti in sequenza o in parallelo, processi del tutto
+        indipendenti non possono mai creare problemi: basta che ognuno rispetti l'ordine stabilito delle
+        proprie operazioni.
+      </p>
+      <div class="code-block"><div class="code-head"><span class="lang">Pseudocodifica</span></div><pre><code>   <span class="tok-key">inizio</span>
+<span class="tok-num">1</span>. <span class="tok-key">leggi</span> X;
+<span class="tok-num">2</span>. <span class="tok-key">leggi</span> Y;
+<span class="tok-num">3</span>. K ← SQRT(X);
+<span class="tok-num">4</span>. W ← log(Y);
+<span class="tok-num">5</span>. <span class="tok-key">scrivi</span> K;
+<span class="tok-num">6</span>. <span class="tok-key">scrivi</span> W;
+   <span class="tok-key">fine</span></code></pre></div>
+      <p>Questo programma si può scomporre in due segmenti completamente indipendenti:</p>
+      <div class="code-block"><div class="code-head"><span class="lang">Due segmenti indipendenti</span></div><pre><code>segmento <span class="tok-num">1</span>            segmento <span class="tok-num">2</span>
+<span class="tok-num">1</span>. <span class="tok-key">leggi</span> X;           <span class="tok-num">2</span>. <span class="tok-key">leggi</span> Y;
+<span class="tok-num">3</span>. K ← SQRT(X);       <span class="tok-num">4</span>. W ← log(Y);
+<span class="tok-num">5</span>. <span class="tok-key">scrivi</span> K;          <span class="tok-num">6</span>. <span class="tok-key">scrivi</span> W;</code></pre></div>
+      <p>
+        Otteniamo due processi, P1 e P2, che svolgono ciascuno tre elaborazioni (e11, e12…) senza nulla in
+        comune: ognuno evolve da solo, senza curarsi di quello che fa l'altro. Il grafo delle precedenze si
+        spezza in due grafi del tutto autonomi.
+      </p>
+      <figure>
+        <svg class="gsvg" viewBox="0 0 240 185" role="img" aria-label="Due grafi autonomi: P1 con e11, e12, e13 e P2 con e21, e22, e23" style="max-width:260px"><defs><marker id="m22p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m22a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m22q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="e11-e12" x1="60" y1="66" x2="60" y2="87" marker-end="url(#m22p)"/><line class="gp" data-e="e12-e13" x1="60" y1="121" x2="60" y2="142" marker-end="url(#m22p)"/><line class="gp" data-e="e21-e22" x1="180" y1="66" x2="180" y2="87" marker-end="url(#m22p)"/><line class="gp" data-e="e22-e23" x1="180" y1="121" x2="180" y2="142" marker-end="url(#m22p)"/></g><g class="gn" data-n="e11"><rect x="38" y="35" width="44" height="30" rx="15"/><text x="60" y="54.5">e11</text></g><g class="gn" data-n="e12"><rect x="38" y="90" width="44" height="30" rx="15"/><text x="60" y="109.5">e12</text></g><g class="gn" data-n="e13"><rect x="38" y="145" width="44" height="30" rx="15"/><text x="60" y="164.5">e13</text></g><g class="gn" data-n="e21"><rect x="158" y="35" width="44" height="30" rx="15"/><text x="180" y="54.5">e21</text></g><g class="gn" data-n="e22"><rect x="158" y="90" width="44" height="30" rx="15"/><text x="180" y="109.5">e22</text></g><g class="gn" data-n="e23"><rect x="158" y="145" width="44" height="30" rx="15"/><text x="180" y="164.5">e23</text></g><text class="gnote" x="60" y="18" text-anchor="middle">P1</text><text class="gnote" x="180" y="18" text-anchor="middle">P2</text></svg>
+        <figcaption>Due processi indipendenti: due grafi senza nessun elemento in comune.</figcaption>
+      </figure>
+
+      <h3>Processi interagenti</h3>
+      <p>
+        A volte invece due o più processi non possono evolvere in modo del tutto autonomo, perché devono
+        interagire — volontariamente o no. Il loro grafo delle precedenze avrà allora degli elementi in
+        comune. Ricordi la differenza fra cooperazione e competizione? Qui la ritroviamo, classificata in
+        base a quanto i processi «sanno» gli uni degli altri.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>I processi sono…</th><th>Come interagiscono</th><th>Che cosa deve offrire il SO</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Totalmente ignari</strong> l'uno dell'altro</td><td>Non sono stati progettati per lavorare insieme ma vivono in un ambiente comune: competono per le risorse (una stampante, una tabella di dati, un file che non si può leggere mentre un altro lo modifica).</td><td>Fa da arbitro e li sincronizza nell'accesso alle risorse.</td></tr>
+            <tr><td><strong>Indirettamente</strong> a conoscenza l'uno dell'altro</td><td>Sanno che gli altri esistono ma non ne conoscono il nome (o il PID): cooperano scambiandosi dati tramite risorse comuni, come aree di memoria condivisa.</td><td>Meccanismi di sincronizzazione che rendano possibile la cooperazione.</td></tr>
+            <tr><td><strong>Direttamente</strong> a conoscenza l'uno dell'altro</td><td>Cooperano conoscendo i rispettivi nomi: si scambiano informazioni direttamente, inviandosi messaggi espliciti.</td><td>Meccanismi di comunicazione.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Errori dipendenti dal tempo</h3>
+      <p>
+        Negli ultimi due casi i processi cooperano, quindi il sistema operativo deve offrire meccanismi di
+        sincronizzazione che regolino l'ordine in cui vanno eseguite le operazioni. Se la sincronizzazione è
+        sbagliata nasce una categoria di errori particolarmente insidiosa.
+      </p>
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">⏳</span>
+        <p>
+          <b>Errori dipendenti dal tempo</b>
+          Sono causati da una sincronizzazione scorretta dei processi. Dipendono dalla velocità relativa dei
+          singoli processi e dalla loro evoluzione autonoma, quindi possono manifestarsi oppure no a seconda
+          di come va quella particolare esecuzione: un errore di questo tipo potrebbe <strong>non
+          ripetersi</strong> nemmeno riavviando il sistema e ricreando le stesse condizioni in cui è comparso
+          la prima volta. Per questo sono difficilissimi da individuare.
+        </p>
+      </div>
+
+      <h3>Comunicazione e sincronizzazione (anticipazioni)</h3>
+      <p>Le tecniche di sincronizzazione si possono realizzare in due modi, che studieremo nella prossima unità:</p>
+      <ol>
+        <li>
+          <strong>Memoria condivisa</strong> (<em>shared memory</em>): un processo <strong>produttore</strong>
+          (<em>producer</em>) genera un dato e lo scrive in un'area comune (il <em>buffer</em>); l'altro
+          processo, il <strong>consumatore</strong> (<em>consumer</em>), lo legge e lo usa.
+        </li>
+        <li>
+          <strong>Scambio di messaggi</strong>: un processo trasmette le informazioni all'altro con
+          meccanismi simili a semplici operazioni di I/O, detti <strong>IPC</strong> (<em>Inter Process
+          Communication</em>). La comunicazione diretta usa due primitive in cui ogni processo indica il
+          «nome» dell'altro.
+        </li>
+      </ol>
+      <figure>
+        <div class="demo">
+          <div class="demo-head">Cooperazione con memoria condivisa</div>
+          <div class="demo-stage">
+            <svg class="hand-svg" viewBox="0 0 520 90" style="max-width:560px" role="img"
+                 aria-label="Il producer genera e scrive i dati nel buffer; il consumer legge il buffer e usa i dati.">
+              <defs><marker id="pc" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker></defs>
+              <rect class="box" x="10" y="20" width="130" height="50" rx="8"/><text x="75" y="41">Producer</text><text class="soft" x="75" y="58">genera · scrive dati</text>
+              <rect class="box-soft" x="200" y="20" width="120" height="50" rx="8"/><text x="260" y="50">buffer</text>
+              <rect class="box" x="380" y="20" width="130" height="50" rx="8"/><text x="445" y="41">Consumer</text><text class="soft" x="445" y="58">legge buffer · usa dati</text>
+              <line class="ln" x1="140" y1="45" x2="196" y2="45" marker-end="url(#pc)"/>
+              <line class="ln" x1="320" y1="45" x2="376" y2="45" marker-end="url(#pc)"/>
+            </svg>
+          </div>
+        </div>
+      </figure>
+      <div class="code-block"><div class="code-head"><span class="lang">Scambio di messaggi</span></div><pre><code>send(processo_destinatario, messaggio)
+receive(processo_mittente, messaggio)</code></pre></div>
+
+      <h3>Esercizi del capitolo 4</h3>
+
+      <p class="quiz-label">Mappa concettuale</p>
+      <div class="cmap">
+        <span class="cm-node root">Elaborazione concorrente</span>
+        <ul>
+          <li><span class="cm-rel">realizzata con</span><span class="cm-node">Sistemi multiprocessore</span> <span class="cm-node">Virtualizzazione della CPU</span></li>
+          <li><span class="cm-rel">è una</span><span class="cm-node">Elaborazione non sequenziale</span> <span class="cm-rel">descritta con il</span><span class="cm-node">Grafo delle precedenze</span>
+            <ul>
+              <li><span class="cm-rel">che può essere</span><span class="cm-node">Totalmente ordinato</span> <span class="cm-rel">→</span><span class="cm-node">Lista semplice</span></li>
+              <li><span class="cm-node">Parzialmente ordinato</span> <span class="cm-rel">→</span><span class="cm-node">Grafo orientato aciclico</span></li>
+            </ul>
+          </li>
+          <li><span class="cm-rel">i processi possono essere</span>
+            <ul>
+              <li><span class="cm-node">Completamente indipendenti</span> <span class="cm-rel">→</span><span class="cm-node">Grafi autonomi</span></li>
+              <li><span class="cm-node">Interagenti</span> <span class="cm-rel">dove i processi sono</span><span class="cm-node">Ignari</span> <span class="cm-node">Indirettamente a conoscenza</span> <span class="cm-node">Direttamente a conoscenza</span></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+
+      <p class="quiz-label">Ora prova tu a rispondere</p>
+      <ol>
+        <li>Che cosa significa programmazione concorrente?</li>
+        <li>Che cosa descrive il grafo delle precedenze?</li>
+        <li>Come si indica un'attività parallelizzabile in un grafo delle precedenze?</li>
+        <li>Quando un grafo ha un ordinamento parziale?</li>
+        <li>Quali sono le caratteristiche dei processi concorrenti?</li>
+        <li>Quando due processi sono concorrenti?</li>
+        <li>Quando un grafo delle precedenze può essere scomposto in due grafi completamente autonomi?</li>
+        <li>Che cosa si intende per processi indipendenti?</li>
+        <li>Quali possibili situazioni di processi interagenti conosci?</li>
+      </ol>
+
+      <p class="quiz-label">Scelta multipla</p>
+      <ol class="mc">
+        <li>Un'attività di un programma interagisce con le altre in modo diretto:
+          <ol><li>occupando delle risorse comuni.</li><li>scambiando informazioni.</li></ol></li>
+        <li>Un'attività di un programma interagisce con le altre in modo indiretto:
+          <ol><li>occupando delle risorse comuni.</li><li>scambiando informazioni.</li></ol></li>
+        <li>I grafi a ordinamento parziale:
+          <ol><li>sono incompleti.</li><li>sono errati.</li><li>descrivono un programma parallelo.</li><li>descrivono espressioni con più soluzioni.</li></ol></li>
+        <li>Il grafo delle precedenze: <em>(2 risposte esatte)</em>
+          <ol><li>può essere una lista ordinata.</li><li>può essere una lista non circolare.</li><li>può essere un grafo ciclico.</li><li>può essere un grafo orientato aciclico.</li></ol></li>
+        <li>In un sistema concorrente le diverse attività tra di loro correlate: <em>(Indica la risposta errata)</em>
+          <ol><li>possono cooperare.</li><li>possono competere.</li><li>possono ostacolarsi.</li><li>nessuna delle precedenti risposte.</li></ol></li>
+      </ol>
+
+      <p class="quiz-label">Vero o falso</p>
+      <div class="table-wrap">
+        <table class="vf">
+          <thead><tr><th>#</th><th>Affermazione</th><th>V&nbsp;/&nbsp;F</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Un esecutore sequenziale svolge una sola azione di un programma sequenziale alla volta.</td><td>V F</td></tr>
+            <tr><td>2</td><td>Un processo sequenziale ha un ordinamento totale delle azioni che vengono eseguite.</td><td>V F</td></tr>
+            <tr><td>3</td><td>Un elaboratore in grado di eseguire più istruzioni contemporaneamente si dice concorrente.</td><td>V F</td></tr>
+            <tr><td>4</td><td>I processi paralleli vengono descritti con la programmazione concorrente.</td><td>V F</td></tr>
+            <tr><td>5</td><td>Per computare i processi paralleli sono necessarie macchine multiprocessore.</td><td>V F</td></tr>
+            <tr><td>6</td><td>Nei processi sequenziali la sequenza degli eventi è totalmente ordinata.</td><td>V F</td></tr>
+            <tr><td>7</td><td>Il grafo delle precedenze descrive l'ordine con cui le azioni si eseguono.</td><td>V F</td></tr>
+            <tr><td>8</td><td>Il grafo delle attività descrive l'ordine con cui si eseguono le azioni.</td><td>V F</td></tr>
+            <tr><td>9</td><td>Nei processi paralleli l'ordinamento delle istruzioni non è completo.</td><td>V F</td></tr>
+            <tr><td>10</td><td>Generalmente esiste un solo diagramma delle precedenze possibile.</td><td>V F</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="quiz-label">Associazione</p>
+      <p>Abbina a ciascun simbolo il suo significato: <strong>a.</strong> inizio attività parallelizzabile · <strong>b.</strong> termine attività parallelizzabile · <strong>c.</strong> attività seriale.</p>
+      <div class="gfig">
+        <div><svg class="gsvg" viewBox="0 0 150 50" role="img" aria-label="Simbolo 1" style="max-width:170px"><defs><marker id="m41p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m41a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m41q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="48" y1="25" x2="100" y2="25" marker-end="url(#m41p)"/></g><g class="gn" data-n="A"><circle cx="30" cy="25" r="17"/><text x="30" y="29.5">A</text></g><g class="gn" data-n="B"><circle cx="120" cy="25" r="17"/><text x="120" y="29.5">B</text></g></svg><p class="cap">1. ____</p></div>
+        <div><svg class="gsvg" viewBox="0 0 150 120" role="img" aria-label="Simbolo 2" style="max-width:170px"><defs><marker id="m42p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m42a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m42q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="46.8" y1="53.5" x2="101.4" y2="32.2" marker-end="url(#m42p)"/><line class="gp" data-e="A-C" x1="46.8" y1="66.5" x2="101.4" y2="87.8" marker-end="url(#m42p)"/></g><g class="gn" data-n="A"><circle cx="30" cy="60" r="17"/><text x="30" y="64.5">A</text></g><g class="gn" data-n="B"><circle cx="120" cy="25" r="17"/><text x="120" y="29.5">B</text></g><g class="gn" data-n="C"><circle cx="120" cy="95" r="17"/><text x="120" y="99.5">C</text></g></svg><p class="cap">2. ____</p></div>
+        <div><svg class="gsvg" viewBox="0 0 150 120" role="img" aria-label="Simbolo 3" style="max-width:170px"><defs><marker id="m43p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m43a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m43q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="B-A" x1="46.8" y1="31.5" x2="101.4" y2="52.8" marker-end="url(#m43p)"/><line class="gp" data-e="C-A" x1="46.8" y1="88.5" x2="101.4" y2="67.2" marker-end="url(#m43p)"/></g><g class="gn" data-n="B"><circle cx="30" cy="25" r="17"/><text x="30" y="29.5">B</text></g><g class="gn" data-n="C"><circle cx="30" cy="95" r="17"/><text x="30" y="99.5">C</text></g><g class="gn" data-n="A"><circle cx="120" cy="60" r="17"/><text x="120" y="64.5">A</text></g></svg><p class="cap">3. ____</p></div>
+      </div>
+
+      <p class="quiz-label">Esercizi</p>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Mettiti alla prova</span>Ordinamento totale e parziale</p>
+        <p>Date le seguenti espressioni algebriche:</p>
+        <ol>
+          <li><code>3 + 2 - 8 × 4 - 6 : 2 + 3</code></li>
+          <li><code>(3 + 2) - 8 × (4 - 6) : 2 + 3</code></li>
+          <li><code>(3 + 2) - 8 × (4 - 6) : 2 + (3 - 8) × 2</code></li>
+          <li><code>3 × 2 - (8 × 4 - 6) : 2 + (3 - 8 : 2) × 2</code></li>
+        </ol>
+        <p>a. disegna il grafo sequenziale a ordinamento totale; b. disegna il grafo a ordinamento parziale.</p>
+      </section>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Esercizio 1</span>Il massimo grado di parallelismo</p>
+        <p>Costruisci un grafo delle precedenze che esprima il massimo grado di parallelismo nel calcolo delle seguenti espressioni, dopo avere letto da input il valore di ogni variabile:</p>
+        <ol type="a">
+          <li><code>(A+B)*(C+D)</code></li>
+          <li><code>(-B-SQRT(B²-4*A*C))/(2*A)</code></li>
+          <li><code>2P=2A+2B</code> &nbsp; <code>S=A*B-B*C-C*D</code></li>
+        </ol>
+      </section>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Esercizio 2</span>Le prime quattro potenze</p>
+        <p>Costruisci il grafo delle precedenze dell'algoritmo che legge un numero da input e ne visualizza le prime 4 potenze usando solo l'operatore di moltiplicazione. L'algoritmo sequenziale è il seguente:</p>
+        <div class="code-block"><div class="code-head"><span class="lang">Pseudocodifica</span></div><pre><code>   <span class="tok-key">inizio</span>
+<span class="tok-num">1</span>. <span class="tok-key">leggi</span> X;
+<span class="tok-num">2</span>. <span class="tok-key">scrivi</span> X;
+<span class="tok-num">3</span>. X2 ← X * X;
+<span class="tok-num">4</span>. <span class="tok-key">scrivi</span> X2;
+<span class="tok-num">5</span>. X3 ← X2 * X;
+<span class="tok-num">6</span>. <span class="tok-key">scrivi</span> X3;
+<span class="tok-num">7</span>. X4 ← X2 * X2;
+<span class="tok-num">8</span>. <span class="tok-key">scrivi</span> X4;
+   <span class="tok-key">fine</span></code></pre></div>
+      </section>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Esercizio 3</span>Un segmento parallelizzabile</p>
+        <p>Dato il seguente segmento di codice parallelizzabile, disegna il grafo delle precedenze che esprime il massimo grado di parallelismo.</p>
+        <div class="code-block"><div class="code-head"><span class="lang">Pseudocodifica</span></div><pre><code>A ← <span class="tok-num">10</span>
+B ← <span class="tok-num">20</span>
+G ← <span class="tok-num">2</span>+B
+D ← A+<span class="tok-num">3</span>
+N ← A+<span class="tok-num">3</span>
+E ← A+B
+F ← D+N
+H ← <span class="tok-num">2</span>+N
+L ← G+F+H
+M ← <span class="tok-num">100</span>+L</code></pre></div>
+      </section>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Esercizio 4</span>Un secondo segmento</p>
+        <p>Dato il seguente segmento di codice parallelizzabile, disegna il grafo delle precedenze che esprime il massimo grado di parallelismo.</p>
+        <div class="code-block"><div class="code-head"><span class="lang">Pseudocodifica</span></div><pre><code>A ← <span class="tok-num">10</span>
+B ← A+<span class="tok-num">1</span>
+G ← <span class="tok-num">20</span>+D
+D ← A+<span class="tok-num">3</span>
+N ← A+<span class="tok-num">3</span>
+E ← B+D
+F ← G+E+N
+H ← <span class="tok-num">2</span>+N
+L ← G+F+H
+M ← <span class="tok-num">100</span>+L</code></pre></div>
+      </section>
+
+      <!-- =============================================================== -->
+      <h2>5 · La descrizione della concorrenza</h2>
+
+      <h3>Elaboratore e linguaggi non sequenziali</h3>
+      <p>Per eseguire un processo non sequenziale servono due cose:</p>
+      <ul>
+        <li>
+          un <strong>elaboratore non sequenziale</strong>, cioè una macchina capace di eseguire più operazioni
+          contemporaneamente: un'architettura parallela (parallelismo fisico) oppure un sistema monoprocessore
+          multiprogrammato (parallelismo virtuale). Nei nostri esempi useremo sempre il secondo caso, così da
+          poter scrivere e collaudare i programmi sui nostri PC;
+        </li>
+        <li>
+          un <strong>linguaggio di programmazione non sequenziale</strong> (o <em>concorrente</em>), cioè un
+          linguaggio con costrutti appositi per descrivere le attività parallele. Non tutti i linguaggi li hanno.
+        </li>
+      </ul>
+      <p>
+        Scrivere un programma concorrente significa applicare la <strong>scomposizione sequenziale</strong>:
+        prima si individuano le attività parallelizzabili e le si descrive come sequenze di istruzioni
+        (blocchi o moduli sequenziali), poi con il linguaggio concorrente si descrive come questi moduli
+        vengono eseguiti in parallelo.
+      </p>
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">🧰</span>
+        <p>
+          <b>Due famiglie di costrutti</b>
+          I linguaggi concorrenti di alto livello hanno istruzioni nuove, come <strong>fork-join</strong> e
+          <strong>cobegin-coend</strong>, che permettono di dichiarare, creare, attivare e terminare processi
+          sequenziali.
+        </p>
+      </div>
+
+      <h3>Fork</h3>
+      <p>
+        Le istruzioni <code>fork</code> e <code>join</code> sono state introdotte nel 1963 da Dennis e Van
+        Horn per descrivere l'esecuzione parallela di segmenti di codice: un processo si «scompone» in due e
+        poi i due si «riuniscono» in uno solo.
+      </p>
+      <p>
+        Nel grafo delle precedenze la <strong>fork</strong> è la biforcazione di un nodo in due rami: eseguire
+        una fork significa creare un processo che inizia la sua esecuzione <em>in parallelo</em> con quella
+        del processo chiamante. In pseudocodifica:
+      </p>
+      <div class="code-block"><div class="code-head"><span class="lang">Pseudocodifica — fork</span></div><pre><code><span class="tok-com">// processo padre:</span>
+<span class="tok-key">inizio</span>
+{
+  . . .
+  &lt;istruzioni blocco A&gt;;
+  p2 = <span class="tok-key">fork</span> figlio1;
+  &lt;istruzioni blocco B&gt;;
+  . . .
+}<span class="tok-key">fine</span>.
+<span class="tok-com">// codice nuovo processo:</span>
+<span class="tok-key">void</span> figlio1()
+{
+  &lt;istruzioni blocco C&gt;;
+}</code></pre></div>
+
+      <h3>Join</h3>
+      <p>
+        La <strong>join</strong> è l'istruzione con cui, quando il processo creato con la fork ha finito il suo
+        compito, questo si sincronizza con il processo che lo ha generato e termina.
+      </p>
+      <div class="code-block"><div class="code-head"><span class="lang">Pseudocodifica — join</span></div><pre><code><span class="tok-com">// processo padre:</span>
+   . . .
+   <span class="tok-key">join</span> p2;
+   &lt;istruzioni blocco D&gt;;
+   . . .</code></pre></div>
+      <p>Ecco il programma completo, con il suo grafo delle precedenze:</p>
+      <div class="gfig" style="align-items:center">
+        <div><svg class="gsvg" viewBox="0 0 230 280" role="img" aria-label="Fork e join: dopo A il fork apre B e il figlio C1, C2; il join riunisce prima di D" style="max-width:240px"><defs><marker id="m23p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m23a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m23q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-fk" x1="70" y1="40" x2="70" y2="61" marker-end="url(#m23p)"/><line class="gp" data-e="fk-B" x1="70" y1="77" x2="70" y2="110" marker-end="url(#m23p)"/><line class="gp" data-e="fk-C1" x1="76.5" y1="72.5" x2="141.4" y2="97.8" marker-end="url(#m23p)"/><line class="gp" data-e="C1-C2" x1="160" y1="123" x2="160" y2="150" marker-end="url(#m23p)"/><line class="gp" data-e="B-jn" x1="70" y1="148" x2="70" y2="196" marker-end="url(#m23p)"/><line class="gp" data-e="C2-jn" x1="143.2" y1="176.5" x2="78.4" y2="201.7" marker-end="url(#m23p)"/><line class="gp" data-e="jn-D" x1="70" y1="212" x2="70" y2="235" marker-end="url(#m23p)"/></g><g class="gn" data-n="A"><circle cx="70" cy="22" r="17"/><text x="70" y="26.5">A</text></g><g class="gn" data-n="fk"><circle class="gn-dot" cx="70" cy="70" r="6"/></g><g class="gn" data-n="B"><circle cx="70" cy="130" r="17"/><text x="70" y="134.5">B</text></g><g class="gn" data-n="C1"><circle cx="160" cy="105" r="17"/><text x="160" y="109.5">C1</text></g><g class="gn" data-n="C2"><circle cx="160" cy="170" r="17"/><text x="160" y="174.5">C2</text></g><g class="gn" data-n="jn"><circle class="gn-dot" cx="70" cy="205" r="6"/></g><g class="gn" data-n="D"><circle cx="70" cy="255" r="17"/><text x="70" y="259.5">D</text></g><text class="gnote" x="56" y="74" text-anchor="end">fork</text><text class="gnote" x="56" y="209" text-anchor="end">join</text><text class="gnote" x="186" y="141" text-anchor="start">figlio1</text></svg></div>
+        <div>
+<div class="code-block"><div class="code-head"><span class="lang">Pseudocodifica — fork-join</span></div><pre><code><span class="tok-com">// processo padre:</span>
+<span class="tok-key">inizio</span>
+{
+  . . .
+  &lt;istruzioni blocco A&gt;;
+  p2 = <span class="tok-key">fork</span> figlio1;  <span class="tok-com">// inizia l'elaborazione parallela</span>
+  &lt;istruzioni blocco B&gt;;
+  <span class="tok-key">join</span> p2;    <span class="tok-com">// termina l'elaborazione parallela</span>
+  &lt;istruzioni blocco D&gt;;
+  . . .
+}<span class="tok-key">fine</span>.
+<span class="tok-com">// codice nuovo processo:</span>
+<span class="tok-key">void</span> figlio1(){
+  &lt;istruzioni blocco C1&gt;;
+  &lt;istruzioni blocco C2&gt;;
+}</code></pre></div>
+        </div>
+      </div>
+      <p>Se immaginiamo che ogni nodo sia una routine che svolge una singola attività, i due processi P1 e P2 si comportano così:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Passo</th><th>Processo P1</th><th>Processo P2</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>esegue la Routine A</td><td>—</td></tr>
+            <tr><td>2</td><td>con <code>fork C</code> attiva il processo P2…</td><td>…che nasce</td></tr>
+            <tr><td>3</td><td>esegue la Routine B</td><td>in parallelo esegue la Routine C</td></tr>
+            <tr><td>4</td><td>con <code>join C</code> attende la terminazione di P2</td><td>termina</td></tr>
+            <tr><td>5</td><td>esegue la Routine D</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">⚠️</span>
+        <p>
+          <b>Il limite della join semplice</b>
+          In questa definizione la fork restituisce un <strong>identificatore di processo</strong>, che poi viene
+          passato alla join per dire con <em>quale</em> processo sincronizzarsi. Lo svantaggio è che una join
+          può ricongiungere soltanto <strong>due</strong> flussi di controllo.
+        </p>
+      </div>
+
+      <h3>Join (count)</h3>
+      <p>Per riunire più di due processi esiste una forma estesa:</p>
+      <div class="code-block"><div class="code-head"><span class="lang">Pseudocodifica</span></div><pre><code><span class="tok-key">join</span>(count);</code></pre></div>
+      <p>
+        dove <code>count</code> è una variabile intera non negativa che indica quanti processi si «riuniscono»
+        in quel punto. Serve quando terminano insieme più di due processi, come in questo grafo:
+      </p>
+      <div class="gfig" style="align-items:center">
+        <div><svg class="gsvg" viewBox="0 0 230 370" role="img" aria-label="Join a conteggio: tre flussi (C, D, E) si riuniscono con join 3 prima di F e G" style="max-width:240px"><defs><marker id="m24p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m24a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m24q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-f1" x1="90" y1="40" x2="90" y2="55" marker-end="url(#m24p)"/><line class="gp" data-e="f1-B" x1="90" y1="71" x2="90" y2="92" marker-end="url(#m24p)"/><line class="gp" data-e="f1-C" x1="96.3" y1="67" x2="172" y2="103.3" marker-end="url(#m24p)"/><line class="gp" data-e="B-f2" x1="90" y1="130" x2="90" y2="147" marker-end="url(#m24p)"/><line class="gp" data-e="f2-D" x1="84.5" y1="160.4" x2="50.6" y2="187.5" marker-end="url(#m24p)"/><line class="gp" data-e="f2-E" x1="90" y1="163" x2="90" y2="185" marker-end="url(#m24p)"/><line class="gp" data-e="D-jn" x1="48.3" y1="212.1" x2="83.3" y2="243.9" marker-end="url(#m24p)"/><line class="gp" data-e="E-jn" x1="90" y1="223" x2="90" y2="241" marker-end="url(#m24p)"/><line class="gp" data-e="C-jn" x1="179.4" y1="126.6" x2="95.3" y2="242.7" marker-end="url(#m24p)"/><line class="gp" data-e="jn-F" x1="90" y1="257" x2="90" y2="275" marker-end="url(#m24p)"/><line class="gp" data-e="F-G" x1="90" y1="313" x2="90" y2="325" marker-end="url(#m24p)"/></g><g class="gn" data-n="A"><circle cx="90" cy="22" r="17"/><text x="90" y="26.5">A</text></g><g class="gn" data-n="f1"><circle class="gn-dot" cx="90" cy="64" r="6"/></g><g class="gn" data-n="B"><circle cx="90" cy="112" r="17"/><text x="90" y="116.5">B</text></g><g class="gn" data-n="C"><circle cx="190" cy="112" r="17"/><text x="190" y="116.5">C</text></g><g class="gn" data-n="f2"><circle class="gn-dot" cx="90" cy="156" r="6"/></g><g class="gn" data-n="D"><circle cx="35" cy="200" r="17"/><text x="35" y="204.5">D</text></g><g class="gn" data-n="E"><circle cx="90" cy="205" r="17"/><text x="90" y="209.5">E</text></g><g class="gn" data-n="jn"><circle class="gn-dot" cx="90" cy="250" r="6"/></g><g class="gn" data-n="F"><circle cx="90" cy="295" r="17"/><text x="90" y="299.5">F</text></g><g class="gn" data-n="G"><circle cx="90" cy="345" r="17"/><text x="90" y="349.5">G</text></g><text class="gnote" x="76" y="60" text-anchor="end">fork C</text><text class="gnote" x="76" y="152" text-anchor="end">fork D</text><text class="gnote" x="104" y="262" text-anchor="start">join 3</text></svg></div>
+        <div>
+<div class="code-block"><div class="code-head"><span class="lang">Pseudocodifica — join a conteggio</span></div><pre><code><span class="tok-com">// processo padre:</span>
+<span class="tok-key">inizio</span>
+{
+  . . .
+  &lt;istruzioni blocco A&gt;;
+  p2 = <span class="tok-key">fork</span> C;  <span class="tok-com">// inizia l'elaborazione parallela di P2</span>
+  &lt;istruzioni blocco B&gt;;
+  p3 = <span class="tok-key">fork</span> D;  <span class="tok-com">// inizia l'elaborazione parallela di P3</span>
+  &lt;istruzioni blocco E&gt;;
+  <span class="tok-key">join</span> <span class="tok-num">3</span>;   <span class="tok-com">// termina l'elaborazione parallela 3 processi</span>
+  . . .
+}
+<span class="tok-key">fine</span>.
+<span class="tok-com">// codice processo P2:</span>
+<span class="tok-key">void</span> p2()
+{
+  &lt;istruzioni blocco C&gt;;
+}
+<span class="tok-com">// codice processo P3:</span>
+<span class="tok-key">void</span> p3()
+{
+  &lt;istruzioni blocco D&gt;;
+}</code></pre></div>
+        </div>
+      </div>
+      <p>
+        Spesso, nei testi, la pseudocodifica si semplifica: al posto di <code>&lt;istruzioni blocco …&gt;</code>
+        si scrivono solo le lettere A, B, C… oppure S1, S2, …, Sn per indicare un blocco di istruzioni. Da qui in
+        poi faremo così anche noi.
+      </p>
+
+      <h3>fork() e wait() in UNIX/Linux</h3>
+      <p>
+        Il linguaggio di shell UNIX/Linux ha due system call simili ai costrutti di Dennis e Van Horn, che
+        hai già incontrato nella dispensa <a href="processi.html">Processi, risorse e thread</a>:
+        <code>fork()</code> crea un nuovo processo e <code>wait()</code>, che corrisponde alla join, permette a
+        un processo di attendere la terminazione di un figlio.
+      </p>
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Simili, ma non uguali</b>
+          <code>fork()</code> e <code>wait()</code> sono <em>chiamate di sistema</em>, mentre fork e join sono
+          istruzioni di un ipotetico linguaggio concorrente di alto livello: concettualmente sono cose diverse.
+          Didatticamente, però, le system call si possono usare per realizzare programmi concorrenti in C su Linux.
+        </p>
+      </div>
+
+      <h3>Esempio: z = (3 − 2) × (5 + 4)</h3>
+      <p>Scriviamo un programma parallelo che calcola questa espressione: le due parentesi si possono calcolare in parallelo.</p>
+      <div class="gfig" style="align-items:center">
+        <div><svg class="gsvg" viewBox="0 0 260 284" role="img" aria-label="z = (3 - 2) x (5 + 4): le due parentesi calcolate in parallelo" style="max-width:270px"><defs><marker id="m25p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m25a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m25q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="i-fk" x1="130" y1="38" x2="130" y2="57" marker-end="url(#m25p)"/><line class="gp" data-e="fk-x" x1="124.4" y1="70.2" x2="88.9" y2="97" marker-end="url(#m25p)"/><line class="gp" data-e="fk-y" x1="135.6" y1="70.2" x2="171.1" y2="97" marker-end="url(#m25p)"/><line class="gp" data-e="x-jn" x1="86.2" y1="131" x2="122.8" y2="158.6" marker-end="url(#m25p)"/><line class="gp" data-e="y-jn" x1="173.8" y1="131" x2="137.2" y2="158.6" marker-end="url(#m25p)"/><line class="gp" data-e="jn-z" x1="130" y1="171" x2="130" y2="192" marker-end="url(#m25p)"/><line class="gp" data-e="z-f" x1="130" y1="226" x2="130" y2="244" marker-end="url(#m25p)"/></g><g class="gn" data-n="i"><rect x="94.6" y="7" width="70.8" height="30" rx="15"/><text x="130" y="26.5">Inizio</text></g><g class="gn" data-n="fk"><circle class="gn-dot" cx="130" cy="66" r="6"/></g><g class="gn" data-n="x"><rect x="17.9" y="100" width="94.2" height="30" rx="15"/><text x="65" y="119.5">x = 3 – 2</text></g><g class="gn" data-n="y"><rect x="147.9" y="100" width="94.2" height="30" rx="15"/><text x="195" y="119.5">y = 5 + 4</text></g><g class="gn" data-n="jn"><circle class="gn-dot" cx="130" cy="164" r="6"/></g><g class="gn" data-n="z"><rect x="82.9" y="195" width="94.2" height="30" rx="15"/><text x="130" y="214.5">z = x * y</text></g><g class="gn" data-n="f"><rect x="102.4" y="247" width="55.2" height="30" rx="15"/><text x="130" y="266.5">Fine</text></g><text class="gnote" x="146" y="70" text-anchor="start">fork</text><text class="gnote" x="146" y="168" text-anchor="start">join</text></svg></div>
+        <div>
+<div class="code-block"><div class="code-head"><span class="lang">Pseudocodifica</span></div><pre><code><span class="tok-com">// processo padre:</span>
+<span class="tok-key">inizio</span>
+{
+  p2= <span class="tok-key">fork</span>(figlio1);    <span class="tok-com">// inizia l'elaborazione parallela</span>
+  <span class="tok-key">int</span> x = <span class="tok-num">3</span>-<span class="tok-num">2</span>;
+  <span class="tok-key">join</span> p2;   <span class="tok-com">// termina l'elaborazione parallela</span>
+  <span class="tok-key">int</span> z = x*y;
+}
+<span class="tok-key">fine</span>.
+<span class="tok-com">// codice nuovo processo:</span>
+<span class="tok-key">int</span> figlio1()
+{
+  <span class="tok-key">int</span> y = <span class="tok-num">5</span>+<span class="tok-num">4</span>;
+  <span class="tok-key">return</span> y
+}</code></pre></div>
+        </div>
+      </div>
+
+      <h3>Cobegin-coend</h3>
+      <p>
+        Il secondo costrutto indica il punto in cui <em>N</em> processi iniziano insieme l'esecuzione
+        (<strong>cobegin</strong>) e il punto in cui la terminano, confluendo nel processo principale
+        (<strong>coend</strong>). La sintassi è:
+      </p>
+      <div class="code-block"><div class="code-head"><span class="lang">Sintassi</span></div><pre><code><span class="tok-key">cobegin</span>
+  &lt;elenco delle attività parallele&gt;
+<span class="tok-key">coend</span></code></pre></div>
+      <p>Ecco un grafo delle precedenze descritto con cobegin-coend:</p>
+      <div class="gfig" style="align-items:center">
+        <div><svg class="gsvg" viewBox="0 0 260 182" role="img" aria-label="Dopo S1, S2 S3 e S4 in parallelo, poi S5" style="max-width:260px"><defs><marker id="m26p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m26a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m26q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="S1-S2" x1="116.3" y1="33.7" x2="65.2" y2="77" marker-end="url(#m26p)"/><line class="gp" data-e="S1-S3" x1="130" y1="40" x2="130" y2="70" marker-end="url(#m26p)"/><line class="gp" data-e="S1-S4" x1="143.7" y1="33.7" x2="194.8" y2="77" marker-end="url(#m26p)"/><line class="gp" data-e="S2-S5" x1="63.7" y1="101.7" x2="114.8" y2="145" marker-end="url(#m26p)"/><line class="gp" data-e="S3-S5" x1="130" y1="108" x2="130" y2="138" marker-end="url(#m26p)"/><line class="gp" data-e="S4-S5" x1="196.3" y1="101.7" x2="145.2" y2="145" marker-end="url(#m26p)"/></g><g class="gn" data-n="S1"><circle cx="130" cy="22" r="17"/><text x="130" y="26.5">S1</text></g><g class="gn" data-n="S2"><circle cx="50" cy="90" r="17"/><text x="50" y="94.5">S2</text></g><g class="gn" data-n="S3"><circle cx="130" cy="90" r="17"/><text x="130" y="94.5">S3</text></g><g class="gn" data-n="S4"><circle cx="210" cy="90" r="17"/><text x="210" y="94.5">S4</text></g><g class="gn" data-n="S5"><circle cx="130" cy="158" r="17"/><text x="130" y="162.5">S5</text></g></svg></div>
+        <div>
+<div class="code-block"><div class="code-head"><span class="lang">Pseudocodifica</span></div><pre><code><span class="tok-key">inizio</span>{
+  S1
+  <span class="tok-key">cobegin</span>
+    S2   <span class="tok-com">// attività parallele</span>
+    S3
+    S4
+  <span class="tok-key">coend</span>
+  S5
+}<span class="tok-key">fine</span>.</code></pre></div>
+        </div>
+      </div>
+      <p>
+        Finita la sequenza S1 vengono attivati tre processi che eseguono in parallelo S2, S3 e S4; il processo
+        padre si sospende e aspetta che terminino tutti, poi esegue S5.
+      </p>
+
+      <h3>Cobegin-coend annidati e cammino parallelo</h3>
+      <p>
+        Anche dentro i singoli processi possono esserci altri cobegin-coend: i costrutti si possono
+        <strong>annidare</strong>. Codifichiamo questo grafo:
+      </p>
+      <div class="gfig">
+        <div><svg class="gsvg" viewBox="0 0 265 224" role="img" aria-label="Grafo con due rami: B, D, E e C, F tra A e G" style="max-width:270px"><defs><marker id="m27p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m27a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m27q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="118.2" y1="35.6" x2="93.1" y2="64.9" marker-end="url(#m27p)"/><line class="gp" data-e="A-C" x1="142.9" y1="34.5" x2="175.6" y2="66.1" marker-end="url(#m27p)"/><line class="gp" data-e="B-D" x1="69.2" y1="94.4" x2="47" y2="124" marker-end="url(#m27p)"/><line class="gp" data-e="B-E" x1="89.1" y1="95.5" x2="104.9" y2="122.7" marker-end="url(#m27p)"/><line class="gp" data-e="C-F" x1="200" y1="95" x2="218.9" y2="123.4" marker-end="url(#m27p)"/><line class="gp" data-e="D-G" x1="50.2" y1="149.6" x2="113.1" y2="189.3" marker-end="url(#m27p)"/><line class="gp" data-e="E-G" x1="119.4" y1="157.5" x2="125.1" y2="180.6" marker-end="url(#m27p)"/><line class="gp" data-e="F-G" x1="214.6" y1="149.3" x2="147.1" y2="189.7" marker-end="url(#m27p)"/></g><g class="gn" data-n="A"><circle cx="130" cy="22" r="17"/><text x="130" y="26.5">A</text></g><g class="gn" data-n="B"><circle cx="80" cy="80" r="17"/><text x="80" y="84.5">B</text></g><g class="gn" data-n="C"><circle cx="190" cy="80" r="17"/><text x="190" y="84.5">C</text></g><g class="gn" data-n="D"><circle cx="35" cy="140" r="17"/><text x="35" y="144.5">D</text></g><g class="gn" data-n="E"><circle cx="115" cy="140" r="17"/><text x="115" y="144.5">E</text></g><g class="gn" data-n="F"><circle cx="230" cy="140" r="17"/><text x="230" y="144.5">F</text></g><g class="gn" data-n="G"><circle cx="130" cy="200" r="17"/><text x="130" y="204.5">G</text></g></svg><p class="cap">Il grafo di partenza.</p></div>
+        <div><svg class="gsvg" viewBox="0 0 265 224" role="img" aria-label="Gli stessi rami evidenziati come R1 (B, D, E) e R2 (C, F)" style="max-width:270px"><defs><marker id="m28p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m28a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m28q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><rect class="ggroup" x="8" y="56" width="140" height="108" rx="14"/><text class="gnote ggroup-l" x="16" y="70" text-anchor="start">R1</text><rect class="ggroup" x="165" y="56" width="92" height="108" rx="14"/><text class="gnote ggroup-l" x="173" y="70" text-anchor="start">R2</text><g class="gp-edges"><line class="gp" data-e="A-B" x1="118.2" y1="35.6" x2="93.1" y2="64.9" marker-end="url(#m28p)"/><line class="gp" data-e="A-C" x1="142.9" y1="34.5" x2="175.6" y2="66.1" marker-end="url(#m28p)"/><line class="gp" data-e="B-D" x1="69.2" y1="94.4" x2="47" y2="124" marker-end="url(#m28p)"/><line class="gp" data-e="B-E" x1="89.1" y1="95.5" x2="104.9" y2="122.7" marker-end="url(#m28p)"/><line class="gp" data-e="C-F" x1="200" y1="95" x2="218.9" y2="123.4" marker-end="url(#m28p)"/><line class="gp" data-e="D-G" x1="50.2" y1="149.6" x2="113.1" y2="189.3" marker-end="url(#m28p)"/><line class="gp" data-e="E-G" x1="119.4" y1="157.5" x2="125.1" y2="180.6" marker-end="url(#m28p)"/><line class="gp" data-e="F-G" x1="214.6" y1="149.3" x2="147.1" y2="189.7" marker-end="url(#m28p)"/></g><g class="gn" data-n="A"><circle cx="130" cy="22" r="17"/><text x="130" y="26.5">A</text></g><g class="gn" data-n="B"><circle cx="80" cy="80" r="17"/><text x="80" y="84.5">B</text></g><g class="gn" data-n="C"><circle cx="190" cy="80" r="17"/><text x="190" y="84.5">C</text></g><g class="gn" data-n="D"><circle cx="35" cy="140" r="17"/><text x="35" y="144.5">D</text></g><g class="gn" data-n="E"><circle cx="115" cy="140" r="17"/><text x="115" y="144.5">E</text></g><g class="gn" data-n="F"><circle cx="230" cy="140" r="17"/><text x="230" y="144.5">F</text></g><g class="gn" data-n="G"><circle cx="130" cy="200" r="17"/><text x="130" y="204.5">G</text></g></svg><p class="cap">È composto da due rami: chiamiamoli R1 e R2.</p></div>
+        <div><svg class="gsvg" viewBox="0 0 220 182" role="img" aria-label="Grafo semplificato: A, poi R1 e R2 in parallelo, poi G" style="max-width:220px"><defs><marker id="m29p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m29a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m29q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-R1" x1="98.7" y1="36" x2="67.6" y2="74.4" marker-end="url(#m29p)"/><line class="gp" data-e="A-R2" x1="121.3" y1="36" x2="152.4" y2="74.4" marker-end="url(#m29p)"/><line class="gp" data-e="R1-G" x1="66.3" y1="104" x2="97.4" y2="142.4" marker-end="url(#m29p)"/><line class="gp" data-e="R2-G" x1="153.7" y1="104" x2="122.6" y2="142.4" marker-end="url(#m29p)"/></g><g class="gn" data-n="A"><circle cx="110" cy="22" r="17"/><text x="110" y="26.5">A</text></g><g class="gn" data-n="R1"><circle cx="55" cy="90" r="17"/><text x="55" y="94.5">R1</text></g><g class="gn" data-n="R2"><circle cx="165" cy="90" r="17"/><text x="165" y="94.5">R2</text></g><g class="gn" data-n="G"><circle cx="110" cy="158" r="17"/><text x="110" y="162.5">G</text></g></svg><p class="cap">Sostituendo i rami, il grafo si semplifica.</p></div>
+      </div>
+      <p>La pseudocodifica si divide in tre parti: il processo padre e i due processi R1 e R2.</p>
+      <div class="gfig" style="align-items:start">
+<div class="code-block"><div class="code-head"><span class="lang">Processo padre</span></div><pre><code><span class="tok-key">inizio</span>{
+  A
+  <span class="tok-key">cobegin</span>
+    R1
+    R2
+  <span class="tok-key">coend</span>
+  G
+}<span class="tok-key">fine</span>.</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">Processo R1</span></div><pre><code><span class="tok-key">inizio</span>{
+  B
+  <span class="tok-key">cobegin</span>
+    D
+    E
+  <span class="tok-key">coend</span>
+}<span class="tok-key">fine</span>.</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">Processo R2</span></div><pre><code><span class="tok-key">inizio</span>{
+  C
+  F
+}<span class="tok-key">fine</span>.</code></pre></div>
+      </div>
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Cammino parallelo</b>
+          È una qualunque sequenza di nodi delimitata da un nodo cobegin e da un nodo coend. Nell'esempio ci
+          sono due cammini paralleli: uno esterno e uno annidato al suo interno.
+        </p>
+      </div>
+
+      <h3>Fork-join o cobegin-coend?</h3>
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">💡</span>
+        <p>
+          <b>Il cobegin-coend è più strutturato</b>
+          È molto più semplice da usare e produce codice più strutturato e comprensibile. Il fork-join, invece,
+          dà al codice una forma simile ai vecchi programmi con l'istruzione di salto incondizionato
+          <code>goto label</code>, bandita dalla programmazione strutturata perché genera «spaghetti code»
+          incomprensibile.
+        </p>
+      </div>
+      <p>
+        Il fork-join può essere sostituito dal cobegin-coend solo se non ci sono strutture annidate; altrimenti
+        l'unica «conversione» possibile è quella in cui tutti i processi terminano insieme. Al contrario,
+        <em>tutti</em> i programmi scritti con cobegin-coend si possono scrivere anche con fork-join.
+      </p>
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">⚖️</span>
+        <p>
+          <b>La regola da ricordare</b>
+          Qualunque programma parallelo può essere descritto con il costrutto <strong>fork-join</strong>; non
+          tutti i programmi paralleli possono essere descritti con il costrutto <strong>cobegin-coend</strong>.
+        </p>
+      </div>
+
+      <p><strong>Da cobegin-coend a fork-join.</strong> Riscriviamo con fork-join l'esempio dei due cobegin-coend annidati. Per prima cosa poniamo H = C + F, cioè raccogliamo in un solo nodo la sequenza C, F:</p>
+      <div class="gfig">
+        <div><svg class="gsvg" viewBox="0 0 265 224" role="img" aria-label="Grafo con due cobegin-coend annidati" style="max-width:270px"><defs><marker id="m44p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m44a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m44q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="118.2" y1="35.6" x2="93.1" y2="64.9" marker-end="url(#m44p)"/><line class="gp" data-e="A-C" x1="142.9" y1="34.5" x2="175.6" y2="66.1" marker-end="url(#m44p)"/><line class="gp" data-e="B-D" x1="69.2" y1="94.4" x2="47" y2="124" marker-end="url(#m44p)"/><line class="gp" data-e="B-E" x1="89.1" y1="95.5" x2="104.9" y2="122.7" marker-end="url(#m44p)"/><line class="gp" data-e="C-F" x1="200" y1="95" x2="218.9" y2="123.4" marker-end="url(#m44p)"/><line class="gp" data-e="D-G" x1="50.2" y1="149.6" x2="113.1" y2="189.3" marker-end="url(#m44p)"/><line class="gp" data-e="E-G" x1="119.4" y1="157.5" x2="125.1" y2="180.6" marker-end="url(#m44p)"/><line class="gp" data-e="F-G" x1="214.6" y1="149.3" x2="147.1" y2="189.7" marker-end="url(#m44p)"/></g><g class="gn" data-n="A"><circle cx="130" cy="22" r="17"/><text x="130" y="26.5">A</text></g><g class="gn" data-n="B"><circle cx="80" cy="80" r="17"/><text x="80" y="84.5">B</text></g><g class="gn" data-n="C"><circle cx="190" cy="80" r="17"/><text x="190" y="84.5">C</text></g><g class="gn" data-n="D"><circle cx="35" cy="140" r="17"/><text x="35" y="144.5">D</text></g><g class="gn" data-n="E"><circle cx="115" cy="140" r="17"/><text x="115" y="144.5">E</text></g><g class="gn" data-n="F"><circle cx="230" cy="140" r="17"/><text x="230" y="144.5">F</text></g><g class="gn" data-n="G"><circle cx="130" cy="200" r="17"/><text x="130" y="204.5">G</text></g></svg><p class="cap">Il grafo con i cobegin-coend annidati…</p></div>
+        <div><svg class="gsvg" viewBox="0 0 265 224" role="img" aria-label="Lo stesso grafo con H al posto della sequenza C, F" style="max-width:270px"><defs><marker id="m30p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m30a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m30q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="118.2" y1="35.6" x2="93.1" y2="64.9" marker-end="url(#m30p)"/><line class="gp" data-e="A-H" x1="142.9" y1="34.5" x2="175.6" y2="66.1" marker-end="url(#m30p)"/><line class="gp" data-e="B-D" x1="69.2" y1="94.4" x2="47" y2="124" marker-end="url(#m30p)"/><line class="gp" data-e="B-E" x1="89.1" y1="95.5" x2="104.9" y2="122.7" marker-end="url(#m30p)"/><line class="gp" data-e="D-G" x1="50.2" y1="149.6" x2="113.1" y2="189.3" marker-end="url(#m30p)"/><line class="gp" data-e="E-G" x1="119.4" y1="157.5" x2="125.1" y2="180.6" marker-end="url(#m30p)"/><line class="gp" data-e="H-G" x1="182" y1="96.1" x2="138.9" y2="182.1" marker-end="url(#m30p)"/></g><g class="gn" data-n="A"><circle cx="130" cy="22" r="17"/><text x="130" y="26.5">A</text></g><g class="gn" data-n="B"><circle cx="80" cy="80" r="17"/><text x="80" y="84.5">B</text></g><g class="gn" data-n="H"><circle cx="190" cy="80" r="17"/><text x="190" y="84.5">H</text></g><g class="gn" data-n="D"><circle cx="35" cy="140" r="17"/><text x="35" y="144.5">D</text></g><g class="gn" data-n="E"><circle cx="115" cy="140" r="17"/><text x="115" y="144.5">E</text></g><g class="gn" data-n="G"><circle cx="130" cy="200" r="17"/><text x="130" y="204.5">G</text></g><text class="gnote" x="212" y="84" text-anchor="start">H = C + F</text></svg><p class="cap">…e lo stesso grafo con H al posto di C e F.</p></div>
+      </div>
+      <div class="gfig" style="align-items:start">
+<div class="code-block"><div class="code-head"><span class="lang">Processo padre</span></div><pre><code><span class="tok-com">// processo padre:</span>
+<span class="tok-key">inizio</span>{
+ …
+ A
+ p2= <span class="tok-key">fork</span>(H); <span class="tok-com">// inizia l'elaborazione parallela di B e H</span>
+ B
+ p4= <span class="tok-key">fork</span>(E); <span class="tok-com">// inizia l'elaborazione parallela di D e E</span>
+ D
+ <span class="tok-key">join</span> p4; <span class="tok-com">// termina l'elaborazione parallela di D e E</span>
+ <span class="tok-key">join</span> P2; <span class="tok-com">// termina l'elaborazione parallela del primo fork</span>
+ …
+}<span class="tok-key">fine</span>.</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">Processi figli</span></div><pre><code><span class="tok-com">// processo figlio H</span>
+<span class="tok-key">inizio</span>{
+ C
+ F
+}<span class="tok-key">fine</span>.
+
+<span class="tok-com">// processo figlio E</span>
+<span class="tok-key">inizio</span>{
+ E
+}<span class="tok-key">fine</span>.</code></pre></div>
+      </div>
+      <p>Un programma descritto con cobegin-coend si può <strong>sempre</strong> trasformare in uno con fork-join.</p>
+
+      <p><strong>Da fork-join a cobegin-coend.</strong> Proviamo ora il percorso inverso con questo grafo:</p>
+      <figure>
+        <svg class="gsvg" viewBox="0 0 260 244" role="img" aria-label="Grafo non strutturato: E e C confluiscono in F, D e F in G" style="max-width:270px"><defs><marker id="m31p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m31a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m31q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="118.2" y1="35.6" x2="93.1" y2="64.9" marker-end="url(#m31p)"/><line class="gp" data-e="A-C" x1="143.9" y1="33.5" x2="184.6" y2="67.2" marker-end="url(#m31p)"/><line class="gp" data-e="B-D" x1="69.2" y1="94.4" x2="47" y2="124" marker-end="url(#m31p)"/><line class="gp" data-e="B-E" x1="90.8" y1="94.4" x2="113" y2="124" marker-end="url(#m31p)"/><line class="gp" data-e="E-F" x1="142.3" y1="145.1" x2="190.8" y2="159.4" marker-end="url(#m31p)"/><line class="gp" data-e="C-F" x1="202.1" y1="97.9" x2="207.7" y2="145.1" marker-end="url(#m31p)"/><line class="gp" data-e="D-G" x1="48.8" y1="151.6" x2="114.7" y2="207.1" marker-end="url(#m31p)"/><line class="gp" data-e="F-G" x1="195.2" y1="175.2" x2="146.5" y2="208.7" marker-end="url(#m31p)"/></g><g class="gn" data-n="A"><circle cx="130" cy="22" r="17"/><text x="130" y="26.5">A</text></g><g class="gn" data-n="B"><circle cx="80" cy="80" r="17"/><text x="80" y="84.5">B</text></g><g class="gn" data-n="C"><circle cx="200" cy="80" r="17"/><text x="200" y="84.5">C</text></g><g class="gn" data-n="D"><circle cx="35" cy="140" r="17"/><text x="35" y="144.5">D</text></g><g class="gn" data-n="E"><circle cx="125" cy="140" r="17"/><text x="125" y="144.5">E</text></g><g class="gn" data-n="F"><circle cx="210" cy="165" r="17"/><text x="210" y="169.5">F</text></g><g class="gn" data-n="G"><circle cx="130" cy="220" r="17"/><text x="130" y="224.5">G</text></g></svg>
+        <figcaption>Dopo A partono B e C; B a sua volta fa partire D ed E. Ma E «si incrocia» con C in F.</figcaption>
+      </figure>
+      <p>
+        Il processo che esegue A si sospende e manda in esecuzione due processi (un cobegin di P<sub>B</sub> e
+        P<sub>C</sub>); il primo a sua volta si sospende e ne avvia altri due (un cobegin di P<sub>D</sub> e
+        P<sub>E</sub>). Ma è impossibile piazzare i coend corrispondenti: i processi figli interagiscono fra loro
+        generando nuovi processi che non terminano insieme — P<sub>B</sub> non termina assieme a P<sub>C</sub>.
+        Questo grafo si può scrivere con fork-join (usando anche delle istruzioni di salto), ma
+        <strong>non</strong> con cobegin-coend.
+      </p>
+
+      <h3>Grafo strutturato</h3>
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Grafo strutturato</b>
+          Per poter essere espresso solo con cobegin e coend, un grafo deve essere tale che, presi due suoi nodi
+          X e Y, tutti i cammini paralleli che iniziano da X terminano in Y e tutti quelli che terminano in Y
+          iniziano da X. Più in breve: ogni sottografo deve essere di tipo <strong>one-in/one-out</strong>.
+          Un grafo così si dice <strong>strutturato</strong>.
+        </p>
+      </div>
+      <p>
+        Il grafo dell'esempio precedente non è strutturato, e per questo non si può descrivere solo con cobegin
+        e coend. In sintesi: un programma fork-join si può trasformare in cobegin-coend <em>solo se</em> il suo
+        grafo è strutturato.
+      </p>
+
+      <h3>Semplificazione delle precedenze</h3>
+      <p>
+        Prima di scrivere un programma parallelo conviene sempre analizzare il grafo delle precedenze e
+        <strong>semplificarlo</strong>, eliminando le <strong>precedenze implicite</strong>: un arco è
+        ridondante, e si può togliere, se la stessa precedenza è già garantita da un altro percorso.
+        Segui l'esempio del libro passo per passo.
+      </p>
+
+      <div class="demo" id="simpDemo">
+        <div class="demo-head">Semplificazione di un grafo delle precedenze</div>
+        <div class="demo-stage">
+          <div class="step-pane" data-text="Il grafo di partenza. Il nodo D ha come precedenza A, ma anche C ha come precedenza A, e D deve comunque aspettare C. La precedenza A → D (tratteggiata) è quindi implicita in C → D: si può eliminare.">
+            <svg class="gsvg" viewBox="0 0 335 190" role="img" aria-label="Grafo di partenza, evidenziato l arco A-D" style="max-width:360px"><defs><marker id="m32p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m32a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m32q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="43.7" y1="83.4" x2="79.7" y2="52.9" marker-end="url(#m32p)"/><line class="gp" data-e="A-C" x1="48" y1="95" x2="140" y2="95" marker-end="url(#m32p)"/><line class="gp hl" data-e="A-D" x1="47.2" y1="100.4" x2="215.9" y2="154" marker-end="url(#m32p)"/><line class="gp" data-e="B-E" x1="113" y1="38.7" x2="215.1" y2="31.4" marker-end="url(#m32p)"/><line class="gp" data-e="B-C" x1="108.7" y1="51.6" x2="144.7" y2="82.1" marker-end="url(#m32p)"/><line class="gp" data-e="C-E" x1="173.6" y1="83.2" x2="219.9" y2="43.1" marker-end="url(#m32p)"/><line class="gp" data-e="C-D" x1="173.6" y1="106.8" x2="219.9" y2="146.9" marker-end="url(#m32p)"/><line class="gp" data-e="E-F" x1="248.2" y1="42.2" x2="290.3" y2="81.4" marker-end="url(#m32p)"/><line class="gp" data-e="D-F" x1="248.2" y1="147.8" x2="290.3" y2="108.6" marker-end="url(#m32p)"/></g><g class="gn" data-n="A"><circle cx="30" cy="95" r="17"/><text x="30" y="99.5">A</text></g><g class="gn" data-n="B"><circle cx="95" cy="40" r="17"/><text x="95" y="44.5">B</text></g><g class="gn" data-n="C"><circle cx="160" cy="95" r="17"/><text x="160" y="99.5">C</text></g><g class="gn" data-n="E"><circle cx="235" cy="30" r="17"/><text x="235" y="34.5">E</text></g><g class="gn" data-n="D"><circle cx="235" cy="160" r="17"/><text x="235" y="164.5">D</text></g><g class="gn" data-n="F"><circle cx="305" cy="95" r="17"/><text x="305" y="99.5">F</text></g></svg>
+          </div>
+          <div class="step-pane" data-text="Tolto A → D. Lo stesso ragionamento vale per C: dipende da A, ma deve anche aspettare B, che a sua volta dipende da A. La precedenza A → C è implicita in B → C: si elimina." hidden>
+            <svg class="gsvg" viewBox="0 0 335 190" role="img" aria-label="Tolto A-D, evidenziato l arco A-C" style="max-width:360px"><defs><marker id="m33p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m33a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m33q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="43.7" y1="83.4" x2="79.7" y2="52.9" marker-end="url(#m33p)"/><line class="gp hl" data-e="A-C" x1="48" y1="95" x2="140" y2="95" marker-end="url(#m33p)"/><line class="gp" data-e="B-E" x1="113" y1="38.7" x2="215.1" y2="31.4" marker-end="url(#m33p)"/><line class="gp" data-e="B-C" x1="108.7" y1="51.6" x2="144.7" y2="82.1" marker-end="url(#m33p)"/><line class="gp" data-e="C-E" x1="173.6" y1="83.2" x2="219.9" y2="43.1" marker-end="url(#m33p)"/><line class="gp" data-e="C-D" x1="173.6" y1="106.8" x2="219.9" y2="146.9" marker-end="url(#m33p)"/><line class="gp" data-e="E-F" x1="248.2" y1="42.2" x2="290.3" y2="81.4" marker-end="url(#m33p)"/><line class="gp" data-e="D-F" x1="248.2" y1="147.8" x2="290.3" y2="108.6" marker-end="url(#m33p)"/></g><g class="gn" data-n="A"><circle cx="30" cy="95" r="17"/><text x="30" y="99.5">A</text></g><g class="gn" data-n="B"><circle cx="95" cy="40" r="17"/><text x="95" y="44.5">B</text></g><g class="gn" data-n="C"><circle cx="160" cy="95" r="17"/><text x="160" y="99.5">C</text></g><g class="gn" data-n="E"><circle cx="235" cy="30" r="17"/><text x="235" y="34.5">E</text></g><g class="gn" data-n="D"><circle cx="235" cy="160" r="17"/><text x="235" y="164.5">D</text></g><g class="gn" data-n="F"><circle cx="305" cy="95" r="17"/><text x="305" y="99.5">F</text></g></svg>
+          </div>
+          <div class="step-pane" data-text="Tolto A → C. Ora guardiamo E: dipende da B, ma deve anche aspettare C, che a sua volta dipende da B. La precedenza B → E è implicita in C → E: si elimina." hidden>
+            <svg class="gsvg" viewBox="0 0 335 190" role="img" aria-label="Tolto A-C, evidenziato l arco B-E" style="max-width:360px"><defs><marker id="m34p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m34a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m34q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="43.7" y1="83.4" x2="79.7" y2="52.9" marker-end="url(#m34p)"/><line class="gp hl" data-e="B-E" x1="113" y1="38.7" x2="215.1" y2="31.4" marker-end="url(#m34p)"/><line class="gp" data-e="B-C" x1="108.7" y1="51.6" x2="144.7" y2="82.1" marker-end="url(#m34p)"/><line class="gp" data-e="C-E" x1="173.6" y1="83.2" x2="219.9" y2="43.1" marker-end="url(#m34p)"/><line class="gp" data-e="C-D" x1="173.6" y1="106.8" x2="219.9" y2="146.9" marker-end="url(#m34p)"/><line class="gp" data-e="E-F" x1="248.2" y1="42.2" x2="290.3" y2="81.4" marker-end="url(#m34p)"/><line class="gp" data-e="D-F" x1="248.2" y1="147.8" x2="290.3" y2="108.6" marker-end="url(#m34p)"/></g><g class="gn" data-n="A"><circle cx="30" cy="95" r="17"/><text x="30" y="99.5">A</text></g><g class="gn" data-n="B"><circle cx="95" cy="40" r="17"/><text x="95" y="44.5">B</text></g><g class="gn" data-n="C"><circle cx="160" cy="95" r="17"/><text x="160" y="99.5">C</text></g><g class="gn" data-n="E"><circle cx="235" cy="30" r="17"/><text x="235" y="34.5">E</text></g><g class="gn" data-n="D"><circle cx="235" cy="160" r="17"/><text x="235" y="164.5">D</text></g><g class="gn" data-n="F"><circle cx="305" cy="95" r="17"/><text x="305" y="99.5">F</text></g></svg>
+          </div>
+          <div class="step-pane" data-text="Tolto B → E. Non ci sono più archi ridondanti." hidden>
+            <svg class="gsvg" viewBox="0 0 335 190" role="img" aria-label="Tolto B-E: A, B, C in sequenza, poi D ed E, poi F" style="max-width:360px"><defs><marker id="m35p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m35a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m35q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="43.7" y1="83.4" x2="79.7" y2="52.9" marker-end="url(#m35p)"/><line class="gp" data-e="B-C" x1="108.7" y1="51.6" x2="144.7" y2="82.1" marker-end="url(#m35p)"/><line class="gp" data-e="C-E" x1="173.6" y1="83.2" x2="219.9" y2="43.1" marker-end="url(#m35p)"/><line class="gp" data-e="C-D" x1="173.6" y1="106.8" x2="219.9" y2="146.9" marker-end="url(#m35p)"/><line class="gp" data-e="E-F" x1="248.2" y1="42.2" x2="290.3" y2="81.4" marker-end="url(#m35p)"/><line class="gp" data-e="D-F" x1="248.2" y1="147.8" x2="290.3" y2="108.6" marker-end="url(#m35p)"/></g><g class="gn" data-n="A"><circle cx="30" cy="95" r="17"/><text x="30" y="99.5">A</text></g><g class="gn" data-n="B"><circle cx="95" cy="40" r="17"/><text x="95" y="44.5">B</text></g><g class="gn" data-n="C"><circle cx="160" cy="95" r="17"/><text x="160" y="99.5">C</text></g><g class="gn" data-n="E"><circle cx="235" cy="30" r="17"/><text x="235" y="34.5">E</text></g><g class="gn" data-n="D"><circle cx="235" cy="160" r="17"/><text x="235" y="164.5">D</text></g><g class="gn" data-n="F"><circle cx="305" cy="95" r="17"/><text x="305" y="99.5">F</text></g></svg>
+          </div>
+          <div class="step-pane" data-text="Ridisegnando il grafo si vede che A, B e C sono in sequenza: si possono raggruppare in un solo nodo. L'unica operazione davvero parallelizzabile è quella dei nodi D ed E: parallelizzare il grafo di partenza così com'era non avrebbe dato nessun vantaggio in tempo di elaborazione." hidden>
+            <div class="gfig" style="max-width:320px;margin:0 auto"><div><svg class="gsvg" viewBox="0 0 120 262" role="img" aria-label="Grafo ridisegnato: A, B, C in colonna" style="max-width:130px"><defs><marker id="m36p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m36a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m36q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="60" y1="40" x2="60" y2="52" marker-end="url(#m36p)"/><line class="gp" data-e="B-C" x1="60" y1="90" x2="60" y2="102" marker-end="url(#m36p)"/><line class="gp" data-e="C-D" x1="50.7" y1="137.4" x2="35.3" y2="162.9" marker-end="url(#m36p)"/><line class="gp" data-e="C-E" x1="69.3" y1="137.4" x2="84.7" y2="162.9" marker-end="url(#m36p)"/><line class="gp" data-e="D-F" x1="34.3" y1="195.4" x2="49.7" y2="220.9" marker-end="url(#m36p)"/><line class="gp" data-e="E-F" x1="85.7" y1="195.4" x2="70.3" y2="220.9" marker-end="url(#m36p)"/></g><g class="gn" data-n="A"><circle cx="60" cy="22" r="17"/><text x="60" y="26.5">A</text></g><g class="gn" data-n="B"><circle cx="60" cy="72" r="17"/><text x="60" y="76.5">B</text></g><g class="gn" data-n="C"><circle cx="60" cy="122" r="17"/><text x="60" y="126.5">C</text></g><g class="gn" data-n="D"><circle cx="25" cy="180" r="17"/><text x="25" y="184.5">D</text></g><g class="gn" data-n="E"><circle cx="95" cy="180" r="17"/><text x="95" y="184.5">E</text></g><g class="gn" data-n="F"><circle cx="60" cy="238" r="17"/><text x="60" y="242.5">F</text></g></svg></div><div><svg class="gsvg" viewBox="0 0 120 224" role="img" aria-label="A, B, C raggruppati in un solo nodo" style="max-width:130px"><defs><marker id="m37p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m37a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m37q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="ABC-D" x1="53.8" y1="66" x2="32.2" y2="121.4" marker-end="url(#m37p)"/><line class="gp" data-e="ABC-E" x1="66.2" y1="66" x2="87.8" y2="121.4" marker-end="url(#m37p)"/><line class="gp" data-e="D-F" x1="34.1" y1="155.5" x2="49.9" y2="182.7" marker-end="url(#m37p)"/><line class="gp" data-e="E-F" x1="85.9" y1="155.5" x2="70.1" y2="182.7" marker-end="url(#m37p)"/></g><g class="gn" data-n="ABC"><rect x="16" y="35" width="88" height="30" rx="15"/><text x="60" y="54.5">A · B · C</text></g><g class="gn" data-n="D"><circle cx="25" cy="140" r="17"/><text x="25" y="144.5">D</text></g><g class="gn" data-n="E"><circle cx="95" cy="140" r="17"/><text x="95" y="144.5">E</text></g><g class="gn" data-n="F"><circle cx="60" cy="200" r="17"/><text x="60" y="204.5">F</text></g></svg></div></div>
+          </div>
+          <p class="step-text" id="simpText" aria-live="polite"></p>
+        </div>
+        <div class="demo-controls">
+          <button class="btn btn-ghost btn-sm" id="simpPrev" type="button">◀ Indietro</button>
+          <button class="btn btn-ghost btn-sm" id="simpNext" type="button">Avanti ▶</button>
+          <button class="btn btn-ghost btn-sm" id="simpReset" type="button">↺ Azzera</button>
+          <span class="spacer"></span>
+          <span class="demo-note" id="simpCount">passo 1 / 5</span>
+        </div>
+      </div>
+
+      <h3>Esercizi del capitolo 5</h3>
+
+      <p class="quiz-label">Mappa concettuale</p>
+      <div class="cmap">
+        <span class="cm-node root">Esecuzione concorrente</span>
+        <ul>
+          <li><span class="cm-node">Architettura parallela</span> <span class="cm-rel">→</span><span class="cm-node">Parallelismo fisico</span></li>
+          <li><span class="cm-node">Virtualizzazione della CPU</span> <span class="cm-rel">→</span><span class="cm-node">Parallelismo virtuale</span></li>
+          <li><span class="cm-rel">necessita</span><span class="cm-node">Elaborazione non sequenziale</span> <span class="cm-node">Linguaggio di programmazione non sequenziale</span></li>
+          <li><span class="cm-rel">codifica i programmi con</span><span class="cm-node">Linguaggi concorrenti</span> <span class="cm-rel">con i costrutti</span><span class="cm-node">fork-join</span> <span class="cm-node">cobegin-coend</span></li>
+        </ul>
+      </div>
+
+      <p class="quiz-label">Ora prova tu a rispondere</p>
+      <ol>
+        <li>Qual è la differenza tra parallelismo fisico e parallelismo virtuale?</li>
+        <li>Quali istruzioni deve avere un linguaggio per codificare programmi concorrenti?</li>
+        <li>Perché si utilizzano i join a conteggio?</li>
+        <li>Che cosa si intende per cammino parallelo?</li>
+        <li>Descrivi come trasformare un costrutto cobegin-coend in fork-join e viceversa.</li>
+        <li>Che cosa si intende per grafo strutturato?</li>
+        <li>Quando è possibile semplificare un grafo?</li>
+        <li>Come ci si comporta in caso di precedenze da rispettare?</li>
+        <li>A che cosa serve la semplificazione delle precedenze?</li>
+      </ol>
+
+      <p class="quiz-label">Esercizi</p>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Mettiti alla prova</span>Semplifica i grafi</p>
+        <p>Effettua la semplificazione dei grafi riportati di seguito.</p>
+        <div class="gfig">
+          <div><svg class="gsvg" viewBox="0 0 330 186" role="img" aria-label="Grafo 1 da semplificare" style="max-width:340px"><defs><marker id="m38p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m38a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m38q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="43" y1="82.5" x2="70.6" y2="55.9" marker-end="url(#m38p)"/><line class="gp" data-e="A-D" x1="47.1" y1="100.5" x2="206" y2="151.9" marker-end="url(#m38p)"/><line class="gp" data-e="B-E" x1="102.9" y1="40.2" x2="205.1" y2="30" marker-end="url(#m38p)"/><line class="gp" data-e="B-C" x1="99" y1="53.4" x2="134.5" y2="82.4" marker-end="url(#m38p)"/><line class="gp" data-e="C-E" x1="163.4" y1="83" x2="210.1" y2="41.3" marker-end="url(#m38p)"/><line class="gp" data-e="C-F" x1="168" y1="95" x2="280" y2="95" marker-end="url(#m38p)"/><line class="gp" data-e="C-D" x1="163.8" y1="106.6" x2="209.7" y2="145.1" marker-end="url(#m38p)"/><line class="gp" data-e="E-F" x1="238.4" y1="40" x2="285.1" y2="81.7" marker-end="url(#m38p)"/><line class="gp" data-e="D-F" x1="238.8" y1="146.4" x2="284.7" y2="107.9" marker-end="url(#m38p)"/></g><g class="gn" data-n="A"><circle cx="30" cy="95" r="17"/><text x="30" y="99.5">A</text></g><g class="gn" data-n="B"><circle cx="85" cy="42" r="17"/><text x="85" y="46.5">B</text></g><g class="gn" data-n="C"><circle cx="150" cy="95" r="17"/><text x="150" y="99.5">C</text></g><g class="gn" data-n="E"><circle cx="225" cy="28" r="17"/><text x="225" y="32.5">E</text></g><g class="gn" data-n="D"><circle cx="225" cy="158" r="17"/><text x="225" y="162.5">D</text></g><g class="gn" data-n="F"><circle cx="300" cy="95" r="17"/><text x="300" y="99.5">F</text></g></svg><p class="cap">Grafo 1</p></div>
+          <div><svg class="gsvg" viewBox="0 0 330 186" role="img" aria-label="Grafo 2 da semplificare" style="max-width:340px"><defs><marker id="m39p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m39a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m39q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="43" y1="82.5" x2="70.6" y2="55.9" marker-end="url(#m39p)"/><line class="gp" data-e="A-D" x1="47.1" y1="100.5" x2="206" y2="151.9" marker-end="url(#m39p)"/><line class="gp" data-e="B-E" x1="102.9" y1="40.2" x2="205.1" y2="30" marker-end="url(#m39p)"/><line class="gp" data-e="B-C" x1="99" y1="53.4" x2="134.5" y2="82.4" marker-end="url(#m39p)"/><line class="gp" data-e="C-E" x1="163.4" y1="83" x2="210.1" y2="41.3" marker-end="url(#m39p)"/><line class="gp" data-e="C-F" x1="168" y1="95" x2="280" y2="95" marker-end="url(#m39p)"/><line class="gp" data-e="E-F" x1="238.4" y1="40" x2="285.1" y2="81.7" marker-end="url(#m39p)"/><line class="gp" data-e="D-F" x1="238.8" y1="146.4" x2="284.7" y2="107.9" marker-end="url(#m39p)"/></g><g class="gn" data-n="A"><circle cx="30" cy="95" r="17"/><text x="30" y="99.5">A</text></g><g class="gn" data-n="B"><circle cx="85" cy="42" r="17"/><text x="85" y="46.5">B</text></g><g class="gn" data-n="C"><circle cx="150" cy="95" r="17"/><text x="150" y="99.5">C</text></g><g class="gn" data-n="E"><circle cx="225" cy="28" r="17"/><text x="225" y="32.5">E</text></g><g class="gn" data-n="D"><circle cx="225" cy="158" r="17"/><text x="225" y="162.5">D</text></g><g class="gn" data-n="F"><circle cx="300" cy="95" r="17"/><text x="300" y="99.5">F</text></g></svg><p class="cap">Grafo 2</p></div>
+        </div>
+        <div style="margin-top:1rem"><svg class="gsvg" viewBox="0 0 605 195" role="img" aria-label="Grafo 3 da semplificare" style="max-width:620px"><defs><marker id="m40p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m40a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m40q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g class="gp-edges"><line class="gp" data-e="A-B" x1="42.7" y1="87.3" x2="70.9" y2="59.1" marker-end="url(#m40p)"/><line class="gp" data-e="A-D" x1="47.1" y1="105.7" x2="206" y2="158.7" marker-end="url(#m40p)"/><line class="gp" data-e="B-E" x1="102.9" y1="43.1" x2="205.1" y2="32.1" marker-end="url(#m40p)"/><line class="gp" data-e="B-C" x1="98.7" y1="56.6" x2="134.7" y2="87.1" marker-end="url(#m40p)"/><line class="gp" data-e="C-E" x1="163.2" y1="87.7" x2="210.4" y2="43.6" marker-end="url(#m40p)"/><line class="gp" data-e="C-D" x1="163.6" y1="111.8" x2="209.9" y2="151.9" marker-end="url(#m40p)"/><line class="gp" data-e="E-F" x1="238.2" y1="42.3" x2="285.4" y2="86.4" marker-end="url(#m40p)"/><line class="gp" data-e="D-F" x1="238.6" y1="153.2" x2="284.9" y2="113.1" marker-end="url(#m40p)"/><line class="gp" data-e="D-L" x1="243" y1="165" x2="485" y2="165" marker-end="url(#m40p)"/><line class="gp" data-e="F-G" x1="313.3" y1="87.8" x2="345.3" y2="58.5" marker-end="url(#m40p)"/><line class="gp" data-e="F-H" x1="318" y1="100" x2="410" y2="100" marker-end="url(#m40p)"/><line class="gp" data-e="G-I" x1="377.9" y1="43.1" x2="485.1" y2="32.1" marker-end="url(#m40p)"/><line class="gp" data-e="G-H" x1="374.2" y1="56.1" x2="414.3" y2="87.6" marker-end="url(#m40p)"/><line class="gp" data-e="H-I" x1="443.2" y1="87.7" x2="490.4" y2="43.6" marker-end="url(#m40p)"/><line class="gp" data-e="H-L" x1="443.6" y1="111.8" x2="489.9" y2="151.9" marker-end="url(#m40p)"/><line class="gp" data-e="I-M" x1="517.7" y1="42.7" x2="560.9" y2="85.9" marker-end="url(#m40p)"/><line class="gp" data-e="L-M" x1="518.2" y1="152.8" x2="560.3" y2="113.6" marker-end="url(#m40p)"/></g><g class="gn" data-n="A"><circle cx="30" cy="100" r="17"/><text x="30" y="104.5">A</text></g><g class="gn" data-n="B"><circle cx="85" cy="45" r="17"/><text x="85" y="49.5">B</text></g><g class="gn" data-n="C"><circle cx="150" cy="100" r="17"/><text x="150" y="104.5">C</text></g><g class="gn" data-n="E"><circle cx="225" cy="30" r="17"/><text x="225" y="34.5">E</text></g><g class="gn" data-n="D"><circle cx="225" cy="165" r="17"/><text x="225" y="169.5">D</text></g><g class="gn" data-n="F"><circle cx="300" cy="100" r="17"/><text x="300" y="104.5">F</text></g><g class="gn" data-n="G"><circle cx="360" cy="45" r="17"/><text x="360" y="49.5">G</text></g><g class="gn" data-n="H"><circle cx="430" cy="100" r="17"/><text x="430" y="104.5">H</text></g><g class="gn" data-n="I"><circle cx="505" cy="30" r="17"/><text x="505" y="34.5">I</text></g><g class="gn" data-n="L"><circle cx="505" cy="165" r="17"/><text x="505" y="169.5">L</text></g><g class="gn" data-n="M"><circle cx="575" cy="100" r="17"/><text x="575" y="104.5">M</text></g></svg><p class="cap" style="text-align:center;font-size:.8rem;color:var(--muted)">Grafo 3</p></div>
+      </section>
+
+      <!-- =============================================================== -->
+      <h2>Da ricordare</h2>
+      <ul>
+        <li>Elaborazione <strong>sequenziale</strong> = ordinamento <strong>totale</strong> delle azioni (il grafo è una lista); elaborazione <strong>parallela</strong> = ordinamento <strong>parziale</strong> (il grafo è un grafo orientato aciclico).</li>
+        <li>Parallelismo <strong>fisico</strong> = più processori; parallelismo <strong>virtuale</strong> = un processore multiprogrammato. Due processi sono <strong>concorrenti</strong> se uno inizia prima che l'altro abbia finito.</li>
+        <li>Lo stesso algoritmo può avere <strong>più grafi delle precedenze</strong> corretti.</li>
+        <li><strong>Scomposizione sequenziale</strong>: un processo parallelo si divide in processi sequenziali. Processi <strong>indipendenti</strong> → grafi autonomi; processi <strong>interagenti</strong> → ignari, indirettamente o direttamente a conoscenza l'uno dell'altro.</li>
+        <li>Una sincronizzazione sbagliata produce <strong>errori dipendenti dal tempo</strong>, che possono non ripetersi nelle stesse condizioni.</li>
+        <li><strong>fork</strong> crea un processo parallelo al chiamante, <strong>join</strong> lo riunisce (solo due flussi); <strong>join(count)</strong> ne riunisce <em>count</em>. <strong>cobegin-coend</strong> avvia e chiude insieme N attività.</li>
+        <li>Tutto ciò che si scrive con cobegin-coend si scrive anche con fork-join, ma non il contrario: con cobegin-coend si possono descrivere solo i <strong>grafi strutturati</strong> (one-in/one-out).</li>
+        <li>Prima di parallelizzare, <strong>semplifica</strong> il grafo togliendo le precedenze implicite.</li>
+      </ul>
+
+      <nav class="doc-nav" aria-label="Navigazione tra le dispense">
+        <a href="processi.html">
+          <span class="dir">Indietro</span>
+          <span class="ttl">Processi, risorse e thread</span>
+        </a>
+        <a class="next" href="index.html">
+          <span class="dir">Avanti</span>
+          <span class="ttl">Tutti gli argomenti del quarto anno</span>
+        </a>
+      </nav>
+
+    </article>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-bottom" style="margin-top:0;border-top:0">
+    <span>Prof. Alessandro Olivieri · ITT U. Midossi</span>
+    <span><a href="../index.html">Torna alla home</a></span>
+  </div>
+</footer>
+
+<button class="to-top" type="button" aria-label="Torna in cima">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+<script src="../assets/js/app.js"></script>
+<script>
+/* ==========================================================================
+   Animazione — (2 × 6) + (1 + 4) × (5 − 2): ordinamento totale e parziale
+   A ogni passo si eseguono tutte le operazioni i cui dati sono pronti.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var demo = document.getElementById('raceDemo');
+  if (!demo) return;
+
+  var SEQ = [['t1'], ['t2'], ['t3'], ['t4'], ['t5']];
+  var PAR = [['p1', 'p2', 'p3'], ['p4'], ['p5']];
+  var seqBox = document.getElementById('raceSeq');
+  var parBox = document.getElementById('racePar');
+  var k = 0, timer = null;
+
+  function node(box, id) { return box.querySelector('[data-n="' + id + '"]'); }
+
+  function paint(box, plan, step) {
+    box.querySelectorAll('.gn').forEach(function (g) { g.classList.remove('is-run', 'is-done'); });
+    plan.forEach(function (ids, i) {
+      ids.forEach(function (id) {
+        var g = node(box, id);
+        if (!g) return;
+        if (i < step - 1) g.classList.add('is-done');
+        else if (i === step - 1) g.classList.add('is-run');
+      });
+    });
+  }
+
+  function render() {
+    paint(seqBox, SEQ, k);
+    paint(parBox, PAR, k);
+    var ini = node(parBox, 'i'), fin = node(parBox, 'f');
+    if (k > 0 && ini) ini.classList.add('is-done');
+    if (k > PAR.length && fin) fin.classList.add('is-done');
+    if (k > PAR.length) { var last = node(parBox, 'p5'); if (last) { last.classList.remove('is-run'); last.classList.add('is-done'); } }
+    if (k > SEQ.length) { var l2 = node(seqBox, 't5'); if (l2) { l2.classList.remove('is-run'); l2.classList.add('is-done'); } }
+    document.getElementById('raceSeqN').textContent = Math.min(k, SEQ.length);
+    document.getElementById('raceParN').textContent = Math.min(k, PAR.length);
+    var txt;
+    if (k === 0) txt = "Ogni passo, l'esecutore svolge tutte le operazioni che hanno già i loro dati.";
+    else if (k <= PAR.length) txt = 'Passo ' + k + ': ' + (PAR[k - 1].length > 1 ? 'in parallelo si eseguono ' + PAR[k - 1].length + ' operazioni insieme, in sequenza una sola.' : 'anche in parallelo resta una sola operazione: deve aspettare i risultati precedenti.');
+    else if (k <= SEQ.length) txt = 'Il grafo a ordinamento parziale ha già finito in ' + PAR.length + ' passi: quello sequenziale deve ancora lavorare.';
+    else txt = 'Risultato: 27 in entrambi i casi. Sequenza: ' + SEQ.length + ' passi; parallelo: ' + PAR.length + ' passi.';
+    document.getElementById('raceText').textContent = txt;
+  }
+
+  function step() {
+    if (k > SEQ.length) { stop(); return; }
+    k++;
+    render();
+    if (k > SEQ.length) stop();
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    document.getElementById('racePlay').textContent = '▶ Avvia';
+  }
+
+  function play() {
+    if (timer) { stop(); return; }
+    if (k > SEQ.length) { k = 0; render(); }
+    document.getElementById('racePlay').textContent = '⏸ Pausa';
+    timer = setInterval(step, 1100);
+  }
+
+  document.getElementById('racePlay').addEventListener('click', play);
+  document.getElementById('raceStep').addEventListener('click', function () { stop(); step(); });
+  document.getElementById('raceReset').addEventListener('click', function () { stop(); k = 0; render(); });
+  render();
+})();
+
+/* ==========================================================================
+   Semplificazione delle precedenze — un passo alla volta
+   ========================================================================== */
+(function () {
+  'use strict';
+  var demo = document.getElementById('simpDemo');
+  if (!demo) return;
+  var panes = Array.prototype.slice.call(demo.querySelectorAll('.step-pane'));
+  var step = 0;
+
+  function show() {
+    panes.forEach(function (p, i) { p.hidden = i !== step; });
+    document.getElementById('simpText').textContent = panes[step].getAttribute('data-text');
+    document.getElementById('simpCount').textContent = 'passo ' + (step + 1) + ' / ' + panes.length;
+    document.getElementById('simpPrev').disabled = step === 0;
+    document.getElementById('simpNext').disabled = step === panes.length - 1;
+  }
+
+  document.getElementById('simpPrev').addEventListener('click', function () { if (step > 0) { step--; show(); } });
+  document.getElementById('simpNext').addEventListener('click', function () { if (step < panes.length - 1) { step++; show(); } });
+  document.getElementById('simpReset').addEventListener('click', function () { step = 0; show(); });
+  show();
+})();
+</script>
+</body>
+</html>

@@ -50,7 +50,8 @@ window.DISPENSE = {
           { t: 'UTF-8, CRC e scheduling della CPU', f: 'ripasso-terzo-anno-esercizi.html' }
         ]
       },
-      { num: '1', t: 'Il modello a processi', f: 'processi.html' }
+      { num: '1', t: 'Processi, risorse e thread', f: 'processi.html' },
+      { num: '2', t: 'L\'elaborazione concorrente: grafo delle precedenze, fork-join e cobegin-coend', f: 'concorrenza.html' }
     ],
     laboratorio: [
       { num: '1', t: 'Introduzione a Python: variabili, numeri, stringhe, input e output', f: 'python-introduzione.html',

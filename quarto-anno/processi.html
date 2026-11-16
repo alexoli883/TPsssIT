@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Il modello a processi · TPSsssIT</title>
-<meta name="description" content="Che cos'è un processo, come passa fra i suoi stati, come nasce e termina con fork/exit/wait e che cosa contiene il PCB, con un simulatore del ciclo di vita.">
+<title>Processi, risorse e thread · TPSsssIT</title>
+<meta name="description" content="Gli stati di un processo e il PCB, le risorse e il grafo di Holt con la sua riduzione, i thread o processi leggeri: con un simulatore del ciclo di vita, la riduzione passo per passo ed esercizi in fondo a ogni capitolo.">
 <meta name="theme-color" content="#08172A">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/css/style.css">
@@ -34,9 +34,76 @@
   .lc-bar { height:8px; width:170px; max-width:45vw; border-radius:5px; background:var(--border-soft); overflow:hidden; }
   .lc-bar i { display:block; height:100%; background:var(--gold); transition:width .2s linear; }
 
-  /* --- diagramma degli stati --- */
+  /* --- diagramma degli stati e schemi disegnati a mano --- */
   .state-svg { width:100%; height:auto; }
   .state-svg text { font-family:var(--font-sans); }
+  .hand-svg { display:block; width:100%; height:auto; margin:0 auto; }
+  .hand-svg text { font-family:var(--font-sans); font-size:12px; text-anchor:middle; fill:var(--text); }
+  .hand-svg .mono { font-family:var(--font-mono); font-size:10.5px; }
+  .hand-svg .soft { fill:var(--muted); font-size:11px; }
+  .hand-svg .box { fill:var(--surface-2); stroke:var(--border-strong); stroke-width:1.2; }
+  .hand-svg .box-soft { fill:color-mix(in srgb, var(--gold) 9%, var(--surface)); stroke:var(--border); }
+  .hand-svg .frame { fill:none; stroke:var(--border); stroke-width:1.4; }
+  .hand-svg .wave { fill:none; stroke:var(--gold); stroke-width:2; }
+  .hand-svg .ln { stroke:var(--text-soft); stroke-width:1.4; fill:none; }
+  .hand-svg .hl { fill:color-mix(in srgb, var(--accent) 30%, var(--surface)); stroke:var(--accent); }
+
+  /* --- schemi SVG: grafi di Holt e grafi delle precedenze --- */
+  .gsvg { display:block; width:100%; height:auto; margin:0 auto; overflow:visible; }
+  .gsvg text { font-family:var(--font-sans); font-size:12px; text-anchor:middle; fill:var(--text); }
+  .gsvg .gnote { font-size:11px; fill:var(--muted); font-style:italic; }
+  .gsvg .ggroup-l { font-style:normal; font-weight:700; fill:var(--accent); }
+  .gn circle, .gn rect { fill:var(--surface-2); stroke:var(--border-strong); stroke-width:1.4; transition:fill .25s, stroke .25s; }
+  .gn .gn-dot { fill:var(--gold); stroke:none; }
+  .gn.is-run circle, .gn.is-run rect { fill:color-mix(in srgb, var(--accent) 38%, var(--surface)); stroke:var(--accent); stroke-width:2; }
+  .gn.is-done circle, .gn.is-done rect { fill:color-mix(in srgb, var(--gold) 30%, var(--surface)); stroke:var(--gold); }
+  .gp { stroke:var(--text-soft); stroke-width:1.4; }
+  .gp.hl { stroke:var(--accent); stroke-width:2.6; stroke-dasharray:6 4; }
+  .mk-p { fill:var(--text-soft); }
+  .mk-a { fill:var(--gold); }
+  .mk-q { fill:var(--accent); }
+  .ga { stroke:var(--gold); stroke-width:1.7; }
+  .gq { stroke:var(--accent); stroke-width:1.7; stroke-dasharray:5 4; }
+  .gr rect { fill:color-mix(in srgb, var(--gold) 9%, var(--surface)); stroke:var(--border); stroke-width:1.2; }
+  .gr-dot { fill:var(--text); }
+  .gsvg .gr-l { font-size:10px; text-anchor:end; fill:var(--muted); }
+  .ggroup { fill:color-mix(in srgb, var(--accent) 8%, transparent); stroke:var(--accent); stroke-dasharray:5 4; }
+
+  /* più schemi affiancati, che vanno a capo su schermo stretto */
+  .gfig { display:grid; gap:1.2rem 1.6rem; grid-template-columns:repeat(auto-fit, minmax(min(100%, 210px), 1fr)); align-items:end; }
+  .gfig .cap { margin:.45rem 0 0; text-align:center; font-size:.8rem; color:var(--muted); }
+
+  /* legenda dei grafi di Holt */
+  .g-legend { display:flex; flex-wrap:wrap; gap:.4rem 1.2rem; margin-top:1rem; font-size:.8rem; color:var(--text-soft); }
+  .g-legend span { display:inline-flex; align-items:center; gap:.45rem; }
+  .g-legend i { display:block; width:26px; border-top:2px solid var(--gold); }
+  .g-legend i.q { border-top:2px dashed var(--accent); }
+
+  /* stepper (riduzione dei grafi, semplificazione) */
+  .step-pane[hidden] { display:none; }
+  .step-text { margin:1rem 0 0; color:var(--text-soft); font-size:.95rem; min-height:3.2em; }
+
+  /* esercizi in fondo ai capitoli */
+  .quiz-label { margin-top:1.8rem !important; font-size:.8rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--gold); }
+  .prose ol.mc > li { margin-top:.8rem; }
+  .prose ol.mc ol { list-style:lower-alpha; margin-top:.3rem; }
+  .prose ol.mc ol li { margin-top:.1rem; }
+  .vf td:first-child { width:2.2rem; font-family:var(--font-mono); color:var(--muted); }
+  .vf td:last-child { width:4.6rem; white-space:nowrap; font-family:var(--font-mono); font-weight:700; color:var(--muted); letter-spacing:.2em; }
+  .ex .ex-t { font-weight:700; color:var(--text); }
+  .ex .ex-t .ex-n { margin-right:.5rem; }
+
+  /* mappa concettuale (albero) */
+  .cmap { padding:1.1rem 1.2rem; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--surface); }
+  .prose .cmap ul { list-style:none; margin:.35rem 0 0 .55rem; padding-left:1rem; border-left:2px solid var(--border); }
+  .prose .cmap li { margin:.4rem 0; }
+  .cm-node { display:inline-block; padding:.14rem .6rem; border:1px solid var(--border-strong); border-radius:8px;
+             background:var(--surface-2); color:var(--text); font-weight:600; font-size:.86rem; }
+  .cm-node.root { background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+  .cm-rel { margin-right:.45rem; font-size:.8rem; font-style:italic; color:var(--muted); }
+  .demo-controls .btn[aria-pressed="true"] { border-color:var(--gold); color:var(--gold); }
+  .demo-controls .btn:disabled { opacity:.45; cursor:default; }
+
 </style>
 </head>
 <body class="page">
@@ -73,18 +140,19 @@
     <ul class="breadcrumb">
       <li><a href="../index.html">Home</a></li>
       <li><a href="index.html">Quarto anno</a></li>
-      <li aria-current="page">Il modello a processi</li>
+      <li aria-current="page">Processi, risorse e thread</li>
     </ul>
-    <h1>Il modello a processi</h1>
+    <h1>Processi, risorse e thread</h1>
     <p class="lead">
-      In questo momento il tuo computer sta eseguendo decine di programmi «insieme»: browser, editor,
-      antivirus, servizi di sistema. Ma il processore è uno solo — o comunque molti meno dei programmi
-      aperti. Il modello a processi è l'idea che rende possibile questa illusione, ed è il punto di
-      partenza di tutta la programmazione concorrente.
+      In questo momento il tuo computer sta eseguendo decine di programmi «insieme», ma il processore
+      è uno solo. Per far funzionare questa illusione il sistema operativo deve sapere in ogni istante
+      <em>in che stato</em> si trova ciascun processo, <em>quali risorse</em> sta usando o aspettando e,
+      quando un'applicazione deve fare tante cose collaborando, come dividerla in <em>thread</em>.
     </p>
     <div class="stats-row">
-      <span class="stat-pill">Argomento <b>1</b></span>
-      <span class="stat-pill">Lettura <b>16</b> min</span>
+      <span class="stat-pill">Teoria · <b>Unità 1</b></span>
+      <span class="stat-pill">Capitoli <b>1-3</b></span>
+      <span class="stat-pill">Lettura <b>35</b> min</span>
       <span class="stat-pill">Con <b>simulatore</b></span>
     </div>
   </section>
@@ -97,157 +165,42 @@
 
     <article class="prose">
 
-      <h2>Dal programma al processo</h2>
+      <h2>Il punto di partenza</h2>
       <p>
-        Un <strong>programma</strong> è un file sul disco: un elenco di istruzioni, un'entità
-        <em>passiva</em> che di per sé non fa nulla. Quando l'utente ne chiede l'esecuzione, il
-        sistema operativo lo carica in memoria e lo affida alla CPU: da quel momento il programma
-        diventa un'entità <em>attiva</em> che evolve istruzione dopo istruzione. Questa entità in
-        evoluzione è il <strong>processo</strong>.
+        In classe abbiamo già visto le basi del modello a processi. Le riassumiamo in poche righe,
+        perché tutto quello che segue le dà per scontate.
       </p>
-
-      <div class="callout info">
-        <span class="ico" aria-hidden="true">📌</span>
-        <p>
-          <b>Processo</b>
-          Un processo è un'entità logica (un programma) <em>in evoluzione</em>. Lo stesso programma
-          può dare origine a più processi distinti, che evolvono ciascuno per conto proprio.
-        </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Concetto</th><th>In breve</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Programma e processo</strong></td><td>Il programma è un'entità <em>passiva</em> (un file di istruzioni); il processo è un programma <em>in evoluzione</em>, un'entità <em>attiva</em>.</td></tr>
+            <tr><td><strong>Il processo in memoria</strong></td><td>Parte statica: codice e dati globali. Parte dinamica: stack e heap.</td></tr>
+            <tr><td><strong>Multiprogrammazione e scheduling</strong></td><td>Più programmi in memoria insieme; un algoritmo di scheduling decide quando togliere la CPU a un processo per darla a un altro.</td></tr>
+            <tr><td><strong>Indipendenti, cooperanti, in competizione</strong></td><td>Un processo cooperante influenza o è influenzato dagli altri condividendo dati; due processi in competizione potrebbero evolvere da soli ma entrano in conflitto per le risorse.</td></tr>
+          </tbody>
+        </table>
       </div>
 
-      <p>Istante per istante un processo è caratterizzato da:</p>
-      <ul>
-        <li>il <strong>codice</strong> del programma in esecuzione;</li>
-        <li>i <strong>dati</strong>, cioè le variabili globali che usa durante l'evoluzione;</li>
-        <li>il <strong>program counter</strong>, che contiene l'indirizzo della prossima istruzione da eseguire;</li>
-        <li>il contenuto di alcuni <strong>registri</strong> della CPU;</li>
-        <li>lo <strong>stack</strong>.</li>
-      </ul>
+      <!-- =============================================================== -->
+      <h2>1 · Gli stati del processo e il PCB</h2>
+
+      <h3>Quando un processo termina</h3>
       <p>
-        Oltre a questo, il sistema operativo associa al processo altre risorse: i file che ha
-        aperto, le connessioni di rete (porte, socket), i dispositivi di I/O che sta usando.
-      </p>
-
-      <h3>Parte statica e parte dinamica</h3>
-      <p>
-        In memoria un processo occupa due zone di natura diversa. La <strong>parte statica</strong>
-        ha dimensione nota già alla compilazione: contiene l'<em>area codice</em> (le istruzioni) e
-        l'<em>area dati globali</em>. La <strong>parte dinamica</strong> cresce e si restringe
-        durante l'esecuzione: è formata dallo <strong>stack</strong> (record di attivazione delle
-        funzioni, variabili locali, parametri, indirizzi di ritorno) e dallo <strong>heap</strong>
-        (la memoria chiesta esplicitamente a tempo di esecuzione, per esempio con <code>malloc</code>).
-      </p>
-
-      <div class="code-block">
-        <div class="code-head"><span class="lang">C</span></div>
-        <pre><code><span class="tok-com">// area codice: le istruzioni di swap e di main -> parte STATICA</span>
-<span class="tok-key">void</span> <span class="tok-fn">swap</span>(<span class="tok-key">int</span> *n1, <span class="tok-key">int</span> *n2) {
-    <span class="tok-key">int</span> *tmp = (<span class="tok-key">int</span> *) <span class="tok-fn">malloc</span>(<span class="tok-key">sizeof</span>(<span class="tok-key">int</span>));  <span class="tok-com">// blocco allocato sull'HEAP -> parte dinamica</span>
-    *tmp = *n1;
-    *n1  = *n2;
-    *n2  = *tmp;
-}
-
-<span class="tok-key">int</span> <span class="tok-fn">main</span>(<span class="tok-key">void</span>) {
-    <span class="tok-key">int</span> a, b;          <span class="tok-com">// variabili locali -> STACK, parte dinamica</span>
-    a = <span class="tok-num">1</span>; b = <span class="tok-num">2</span>;
-    <span class="tok-fn">printf</span>(<span class="tok-str">"a : %d  b : %d\n"</span>, a, b);
-    <span class="tok-fn">swap</span>(&amp;a, &amp;b);
-    <span class="tok-fn">printf</span>(<span class="tok-str">"a : %d  b : %d\n"</span>, a, b);
-}</code></pre>
-      </div>
-
-      <h2>Multiprogrammazione: un processore, tanti processi</h2>
-      <p>
-        Nel modello a processi <em>tutto</em> il software eseguibile su un calcolatore — sistema
-        operativo compreso — è organizzato in un certo numero di processi sequenziali. Un unico
-        processore viene condiviso tra molti processi grazie a un <strong>algoritmo di scheduling</strong>,
-        che decide quando interrompere l'evoluzione di un processo per servirne un altro. Questa
-        tecnica di gestione della CPU si chiama <strong>multiprogrammazione</strong> e richiede la
-        presenza contemporanea di più programmi in memoria.
-      </p>
-      <p>
-        Perché conviene? Perché l'esecuzione di un processo alterna <strong>fasi di elaborazione</strong>
-        (la CPU lavora) e <strong>fasi di attesa</strong> (operazioni di I/O, caricamento dati,
-        dialogo con le periferiche) durante le quali la CPU resterebbe inattiva. Mentre un processo
-        aspetta il disco, la multiprogrammazione manda in esecuzione un altro processo: i tempi
-        morti si riducono al minimo e la potenza di calcolo viene sfruttata a fondo.
-      </p>
-
-      <div class="callout info">
-        <span class="ico" aria-hidden="true">📈</span>
-        <p>
-          <b>Throughput</b>
-          È la <em>produttività</em> di un sistema: il numero di richieste (o di processi) che
-          riesce a portare a termine nell'unità di tempo. Aumentare il parallelismo e ridurre i
-          tempi morti serve proprio ad alzare il throughput.
-        </p>
-      </div>
-
-      <h2>Processi indipendenti, cooperanti, in competizione</h2>
-      <p>
-        Due processi in esecuzione possono ignorarsi del tutto oppure interagire. Se sono
-        <strong>indipendenti</strong>, ciascuno evolve da solo senza scambiare dati con gli altri.
-        Altrimenti interagiscono, e l'interazione può essere voluta (cooperazione) o subìta
-        (competizione).
-      </p>
-
-      <h3>Cooperazione</h3>
-      <p>
-        Due o più processi <strong>cooperano</strong> quando, per poter evolvere, hanno bisogno di
-        scambiarsi informazioni. Per scambiarsi informazioni in modo corretto devono
-        <strong>sincronizzarsi</strong>: è il tema centrale di tutto il resto del corso.
-      </p>
-      <blockquote>
-        Si pensi a un videogioco con due o più giocatori, dove ogni giocatore è un processo: i
-        processi devono coordinarsi per comunicare e scambiarsi le informazioni di gioco.
-      </blockquote>
-      <p>Avere processi che cooperano è utile per ottenere:</p>
-      <ul>
-        <li><strong>parallelizzazione</strong> dell'esecuzione (per esempio su macchine multi-CPU);</li>
-        <li><strong>replicazione</strong> di un servizio (per esempio più connessioni di rete servite in parallelo);</li>
-        <li><strong>modularità</strong>: funzioni diverse di una stessa applicazione affidate a processi diversi — come il correttore ortografico di Word, che lavora mentre noi continuiamo a scrivere;</li>
-        <li><strong>condivisione</strong> delle informazioni.</li>
-      </ul>
-
-      <h3>Competizione</h3>
-      <p>
-        C'è anche una forma di interazione <em>indesiderata</em>: due processi che si ostacolano a
-        vicenda perché <strong>competono per la stessa risorsa</strong>, magari disponibile in
-        quantità limitata. La competizione può portare uno o entrambi i processi a un
-        <strong>blocco individuale o critico</strong>.
-      </p>
-      <p>
-        L'esempio più semplice è lo scheduling stesso: tutti i processi competono per la CPU.
-        Un'altra risorsa sempre condivisa è la stampante, per la quale i processi devono mettersi
-        in coda.
-      </p>
-
-      <div class="callout ok">
-        <span class="ico" aria-hidden="true">✅</span>
-        <p>
-          <b>Le due definizioni da sapere</b>
-          Un processo è <strong>cooperante</strong> se influenza o può essere influenzato da altri
-          processi, producendo o utilizzando dati in condivisione con essi.
-          Due processi sono <strong>in competizione</strong> se possono evolvere indipendentemente
-          ma entrano in conflitto sulla ripartizione delle risorse.
-        </p>
-      </div>
-
-      <h2>Il ciclo di vita di un processo</h2>
-      <p>
-        Un programma diventa processo quando il processore inizia a eseguirlo, e termina
-        l'esecuzione per una di queste cause:
+        Un programma diventa processo quando il processore comincia a eseguirlo, e smette di esserlo
+        quando l'esecuzione termina. Le cause possibili sono tre:
       </p>
       <ul>
-        <li>esegue un'istruzione macchina di terminazione (fine naturale);</li>
-        <li>compie un'operazione illecita (per esempio accede alla memoria privata di un altro processo);</li>
-        <li>si verifica un errore che gli impedisce di proseguire (per esempio un overflow).</li>
+        <li>esegue un'<strong>istruzione macchina di terminazione</strong> (la fine «naturale»);</li>
+        <li>compie un'<strong>operazione illecita</strong>, per esempio tenta di accedere alla memoria privata di un altro processo;</li>
+        <li>si verifica un <strong>errore</strong> che non gli permette di proseguire, per esempio un overflow.</li>
       </ul>
+
+      <h3>I cinque stati</h3>
       <p>
-        Dall'avvio alla terminazione — il suo <strong>ciclo di vita</strong> — il processo attraversa
-        un insieme di situazioni, dette <strong>stati</strong>, che descrivono la sua posizione
-        rispetto alla CPU.
+        Tutto ciò che succede fra l'avvio e la terminazione è il <strong>ciclo di vita</strong> del
+        processo. Lungo questo percorso il processo attraversa alcune situazioni ben definite rispetto
+        alla CPU, che chiamiamo <strong>stati</strong>.
       </p>
 
       <div class="table-wrap">
@@ -256,11 +209,11 @@
             <tr><th>Stato</th><th>Nome inglese</th><th>Significato</th></tr>
           </thead>
           <tbody>
-            <tr><td><strong>Nuovo</strong></td><td>new / init</td><td>Il processo è appena stato creato: l'utente ha chiesto l'esecuzione di un programma che risiede sul disco.</td></tr>
-            <tr><td><strong>Pronto</strong></td><td>ready-to-run</td><td>Ha tutte le risorse che gli servono tranne la CPU: aspetta che gli venga assegnato il suo <em>time-slice</em>.</td></tr>
-            <tr><td><strong>In esecuzione</strong></td><td>running</td><td>La CPU sta eseguendo le sue istruzioni. Su un monoprocessore un solo processo può trovarsi in questo stato.</td></tr>
-            <tr><td><strong>Attesa</strong> (o sospensione)</td><td>waiting / blocked</td><td>Gli manca una risorsa diversa dalla CPU e aspetta che si verifichi un evento (per esempio che la risorsa si liberi).</td></tr>
-            <tr><td><strong>Finito</strong></td><td>terminated</td><td>Tutto il codice è stato eseguito; il sistema operativo deve rilasciare le risorse che il processo utilizzava.</td></tr>
+            <tr><td><strong>Nuovo</strong></td><td>new / init</td><td>Il processo è appena stato creato: l'utente ha chiesto di eseguire un programma che si trova sul disco.</td></tr>
+            <tr><td><strong>Esecuzione</strong></td><td>running</td><td>La CPU sta eseguendo le sue istruzioni. In un sistema monoprocessore un solo processo alla volta può trovarsi qui.</td></tr>
+            <tr><td><strong>Attesa</strong> (o sospensione)</td><td>waiting</td><td>Oltre alla CPU gli manca un'altra risorsa: aspetta che accada un evento, per esempio che quella risorsa si liberi e gli venga assegnata.</td></tr>
+            <tr><td><strong>Pronto</strong></td><td>ready-to-run</td><td>Ha tutto ciò che gli serve <em>tranne</em> la CPU: aspetta il suo <em>time-slice</em>.</td></tr>
+            <tr><td><strong>Finito</strong></td><td>terminated</td><td>Tutto il codice è stato eseguito; ora il sistema operativo deve rilasciare le risorse che il processo usava.</td></tr>
           </tbody>
         </table>
       </div>
@@ -269,27 +222,37 @@
         <span class="ico" aria-hidden="true">📌</span>
         <p>
           <b>Stato di un processo</b>
-          È una tra le cinque situazioni possibili. Gli stati <strong>nuovo</strong> e
-          <strong>terminato</strong> si assumono una sola volta; gli stati <strong>running</strong>,
-          <strong>waiting</strong> e <strong>ready-to-run</strong> possono ripetersi molte volte
-          durante la vita del processo.
+          È una delle cinque situazioni in cui un processo può trovarsi. Gli stati <strong>nuovo</strong> e
+          <strong>terminato</strong> si attraversano <em>una sola volta</em>; gli altri tre —
+          <strong>running</strong>, <strong>waiting</strong> e <strong>ready-to-run</strong> — possono
+          ripetersi molte volte durante la vita del processo.
         </p>
       </div>
 
       <h3>Il diagramma degli stati</h3>
       <p>
-        I passaggi fra gli stati si rappresentano con un grafo orientato. Al nuovo processo viene
-        assegnato un identificatore, il <strong>PID</strong> (<em>Process IDentifier</em>), e viene
-        inserito nella <strong>Ready List (RL)</strong>, l'elenco dei processi pronti in attesa del
-        loro turno di CPU. I processi sospesi formano invece la <strong>Waiting List (WL)</strong>.
+        I passaggi da uno stato all'altro si disegnano con un grafo orientato, il
+        <strong>diagramma degli stati</strong>. Seguiamo un processo dall'inizio: appena creato riceve un
+        identificatore, il <strong>PID</strong> (<em>Process IDentifier</em>), e viene messo nella
+        <strong>Ready List (RL)</strong>, l'elenco dei processi pronti che aspettano il loro turno di CPU.
       </p>
+
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">👪</span>
+        <p>
+          <b>Padre, figlio e il processo init</b>
+          Ogni processo è creato da un altro processo, detto <strong>padre</strong>; il processo creato è
+          il <strong>figlio</strong>. L'unica eccezione è <code>init</code>, il primo processo eseguito dal
+          sistema operativo, che non ha padre.
+        </p>
+      </div>
 
       <figure>
         <div class="demo">
           <div class="demo-head">Diagramma degli stati di un processo</div>
           <div class="demo-stage">
             <svg class="state-svg" viewBox="0 0 680 300" role="img"
-                 aria-label="Diagramma degli stati: Nuovo passa a Pronto per ammissione; Pronto va In esecuzione con l'assegnazione della CPU; In esecuzione torna a Pronto per fine time-slice, passa a Sospeso per una richiesta di I/O, oppure a Finito con exit; Sospeso torna a Pronto quando l'evento atteso si verifica.">
+                 aria-label="Diagramma degli stati: Nuovo passa a Pronto con la creazione; Pronto va In esecuzione con l'assegnazione della CPU; In esecuzione torna a Pronto per revoca, passa a Sospeso in attesa di un evento o di una risorsa, oppure a Finito con la terminazione; Sospeso torna a Pronto quando l'evento si verifica.">
               <defs>
                 <marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
                   <path d="M0 0l7 3.2L0 6.4z" fill="var(--gold)"/>
@@ -320,195 +283,146 @@
               <text x="378" y="268" text-anchor="middle" fill="var(--muted)" font-size="10">Waiting List</text>
 
               <g stroke="var(--gold)" stroke-width="1.8" fill="none" marker-end="url(#arr)">
-                <!-- Nuovo -> Pronto -->
                 <path d="M136 146 H206"/>
-                <!-- Pronto -> In esecuzione (sopra) -->
                 <path d="M344 141 H414"/>
-                <!-- In esecuzione -> Pronto (sotto) -->
                 <path d="M414 155 H350"/>
-                <!-- In esecuzione -> Finito -->
                 <path d="M540 120 C 560 96, 590 78, 612 76"/>
-                <!-- In esecuzione -> Sospeso -->
                 <path d="M470 172 C 452 198, 430 214, 418 226"/>
-                <!-- Sospeso -> Pronto -->
                 <path d="M312 230 C 276 206, 262 196, 268 176"/>
               </g>
 
               <g fill="var(--text-soft)" font-size="10.5" text-anchor="middle">
-                <text x="171" y="136">ammissione</text>
-                <text x="379" y="122">assegna CPU</text>
-                <text x="381" y="187">fine time-slice</text>
-                <text x="601" y="110">exit</text>
-                <text x="489" y="214">richiesta di I/O</text>
-                <text x="226" y="212">evento / risorsa</text>
+                <text x="171" y="136">creazione</text>
+                <text x="379" y="122">assegnazione</text>
+                <text x="381" y="187">revoca</text>
+                <text x="596" y="110">terminazione</text>
+                <text x="500" y="214">attesa evento/risorsa</text>
+                <text x="236" y="212">evento</text>
               </g>
             </svg>
           </div>
         </div>
         <figcaption>
           Nuovo e Finito si attraversano una sola volta. Il triangolo Pronto – In esecuzione –
-          Sospeso è dove il processo gira per gran parte della sua vita.
+          Sospeso è dove il processo passa gran parte della sua vita.
         </figcaption>
       </figure>
 
-      <p>Dallo stato di esecuzione un processo esce per tre motivi:</p>
+      <p>Quando gli viene assegnata la CPU il processo passa <em>in esecuzione</em>, e da lì esce per tre motivi:</p>
       <ul>
-        <li><strong>termina</strong> (esaurisce il codice): esegue <code>exit</code> e passa a <em>finito</em>;</li>
-        <li><strong>scade il suo quanto di tempo</strong>: torna nella Ready List, nello stato di <em>pronto</em>;</li>
-        <li><strong>gli serve una risorsa non disponibile</strong>: si sospende (<code>suspend</code>) e passa nella Waiting List, nello stato di <em>attesa</em>.</li>
+        <li><strong>termina</strong>: ha esaurito il suo codice ed esegue <code>exit</code>, passando a <em>finito</em>;</li>
+        <li><strong>scade il suo quanto di tempo</strong>: la CPU gli viene revocata e torna nella Ready List, nello stato di <em>pronto</em>;</li>
+        <li><strong>gli serve una risorsa che al momento non è disponibile</strong>: si sospende (<code>suspend</code>) e passa nello stato di <em>attesa</em>, insieme ad altri processi che formano la <strong>Waiting List (WL)</strong>.</li>
       </ul>
+      <p>
+        Durante l'evoluzione, quindi, il processo è sempre in uno di questi tre stati: <em>in esecuzione</em>
+        (running), <em>pronto</em> (ready) oppure <em>sospeso</em> (waiting), detto anche
+        <strong>bloccato</strong> (<em>blocked</em>): è lo stato di chi non può ottenere la CPU
+        <em>nemmeno se è libera</em>, perché aspetta un evento esterno o una risorsa non disponibile.
+      </p>
 
       <div class="callout warn">
         <span class="ico" aria-hidden="true">⚠️</span>
         <p>
           <b>Errore tipico all'interrogazione</b>
-          Dallo stato di <em>sospeso</em> non si torna direttamente in <em>esecuzione</em>. Quando
-          la risorsa attesa si libera, il processo viene spostato dalla WL alla <strong>RL</strong>:
-          diventa <em>pronto</em>, e solo quando lo scheduler gli assegnerà di nuovo la CPU potrà
-          eseguire. «Sospeso» (o <em>blocked</em>) significa proprio questo: non ottiene la CPU
-          nemmeno se è libera, perché sta aspettando un evento esterno.
+          Dallo stato di <em>attesa</em> non si passa mai direttamente in <em>esecuzione</em>. Quando la
+          risorsa attesa si libera, il processo esce dalla WL ed entra nella <strong>RL</strong>: diventa
+          <em>pronto</em>, e solo quando arriverà il suo turno gli verrà assegnato il processore.
         </p>
       </div>
 
-      <h3>Padre e figlio</h3>
+      <h3>Context switching e interrupt</h3>
       <p>
-        Ogni processo è creato da un altro processo, detto <strong>padre</strong>; il nuovo
-        processo è il <strong>figlio</strong>. L'unica eccezione è il processo <code>init</code>, il
-        primo a essere avviato dal sistema operativo, che non ha padre. Da <code>init</code>
-        discende, per generazioni successive, l'intero albero dei processi del sistema.
-      </p>
-
-      <h2>La sospensione: interrupt software e hardware</h2>
-      <p>
-        Il passaggio da <em>esecuzione</em> a un altro stato è quasi sempre provocato da un
-        <strong>interrupt</strong>, cioè da un segnale che interrompe il flusso normale della CPU.
-        Se ne distinguono due tipi.
-      </p>
-      <p>
-        L'<strong>interrupt software</strong> è quello con cui lo schedulatore blocca un processo
-        che ha esaurito il suo <em>time-slice</em> e manda in esecuzione il successivo. Al suo
-        verificarsi il sistema operativo esegue le operazioni di <strong>context switching</strong>.
+        Il passaggio da <em>esecuzione</em> a un altro stato è provocato da un'<strong>interruzione</strong>
+        (interrupt). Ogni volta che succede, il sistema operativo deve «fotografare» il processo che esce
+        e ricaricare quello che entra.
       </p>
 
       <div class="callout info">
         <span class="ico" aria-hidden="true">🔁</span>
         <p>
           <b>Context switching</b>
-          È l'insieme delle azioni di <em>salvataggio</em> e <em>ripristino</em> dei dati di un
-          processo (program counter, registri, mappa di memoria…) eseguite a causa di un interrupt,
-          in modo che il processo possa più tardi ripartire esattamente da dove era stato fermato.
+          È l'insieme delle azioni di <em>salvataggio</em> e <em>ripristino</em> dei dati di un processo
+          eseguite a causa di un interrupt, in modo che il processo possa più tardi ripartire esattamente
+          da dove era stato fermato.
         </p>
       </div>
 
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tipo di interrupt</th><th>Chi lo provoca</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Software</strong></td><td>Lo schedulatore, quando il processo ha esaurito il suo time-slice: lo blocca e manda in esecuzione il successivo, con il classico context switching.</td></tr>
+            <tr><td><strong>Hardware</strong> (o esterno)</td><td>Un dispositivo di I/O (per esempio un problema sul disco fisso). Ha la precedenza sulla sospensione per fine time-slice.</td></tr>
+          </tbody>
+        </table>
+      </div>
       <p>
-        L'<strong>interrupt hardware</strong> (o esterno) nasce invece da un dispositivo di I/O e
-        <em>prevale</em> sulla sospensione dovuta allo scadere del time-slice. Gli interrupt
-        hardware sono organizzati in classi; a ciascuna è associata una locazione di memoria,
-        spesso vicina alla parte bassa, chiamata <strong>interrupt vector</strong>, che contiene
-        l'indirizzo della procedura di gestione dell'interruzione.
-      </p>
-      <p>
-        Quando arriva un'interruzione mentre è in esecuzione il processo <code>xxx</code>,
-        l'hardware dedicato mette sullo stack corrente il program counter di <code>xxx</code>, la
-        parola di stato del programma (PSW) e la maschera delle interruzioni (a volte anche uno o
-        più registri); poi la CPU salta all'indirizzo indicato nell'interrupt vector, che completa
-        il salvataggio dello stato prima di eseguire la routine di risposta. Terminata la gestione
-        dell'interrupt — interno o esterno — viene richiamato lo <strong>scheduler</strong> per
-        scegliere il prossimo processo da eseguire, e un piccolo programma in assembler carica i
-        registri e la mappa di memoria del nuovo processo corrente.
+        In entrambi i casi, finita la gestione dell'interruzione viene richiamato lo
+        <strong>scheduler</strong>, che sceglie il prossimo processo da mandare in esecuzione.
       </p>
 
-      <h2>Creare, terminare e attendere i processi</h2>
+      <h3>Creare e attendere i processi: fork() e wait()</h3>
       <p>
-        Nei sistemi operativi della famiglia <strong>*NIX-like</strong> (UNIX, XENIX e i sistemi a
-        loro «somiglianti») un processo si crea con la funzione <code>fork()</code>.
+        Nei sistemi operativi <strong>*NIX like</strong> — UNIX, XENIX e tutti i sistemi a loro
+        «somiglianti» — un processo ne crea un altro con la funzione:
       </p>
-
       <div class="code-block">
         <div class="code-head"><span class="lang">C — *NIX</span></div>
-        <pre><code>pid <span class="tok-fn">fork</span>(<span class="tok-key">void</span>);          <span class="tok-com">// crea un nuovo processo</span>
-pid <span class="tok-fn">wait</span>(<span class="tok-key">int</span> *status);   <span class="tok-com">// il padre attende la fine di un figlio</span>
-    <span class="tok-fn">exit</span>(<span class="tok-key">int</span> stato);      <span class="tok-com">// termina il processo corrente</span></code></pre>
+        <pre><code>pid <span class="tok-fn">fork</span>(<span class="tok-key">void</span>);</code></pre>
       </div>
-
-      <p>All'atto della chiamata di <code>fork()</code>:</p>
-      <ul>
-        <li>viene generato un nuovo <strong>PID</strong> per il figlio e un nuovo descrittore di processo (PCB);</li>
-        <li>il segmento dati del padre viene <strong>copiato</strong> nella memoria del figlio: si ottengono due copie identiche, perché il figlio è un <em>clone</em> del padre;</li>
-        <li>il codice è condiviso a partire dall'istruzione di <code>fork()</code>: da lì in poi i due processi evolvono in parallelo eseguendo lo stesso codice.</li>
-      </ul>
       <p>
-        L'<strong>unica differenza</strong> fra padre e figlio è il valore restituito da
-        <code>fork()</code>: al <strong>padre</strong> viene restituito il PID del figlio appena
-        creato, al <strong>figlio</strong> viene restituito <code>0</code>. È su questo valore che
-        il programma decide «quale dei due sono».
+        Alla chiamata viene generato un nuovo PID e un nuovo PCB per il figlio, e il segmento dati del padre
+        viene copiato nella memoria del figlio: il figlio è un <em>clone</em> del padre. Il codice è condiviso
+        dal punto in cui si chiama <code>fork()</code>: da lì in poi i due processi evolvono in parallelo
+        eseguendo lo stesso codice. L'<strong>unica differenza</strong> è il valore restituito:
       </p>
-
+      <ul>
+        <li>al <strong>padre</strong> <code>fork()</code> restituisce il <strong>PID del figlio</strong>, assegnato dal sistema operativo;</li>
+        <li>al <strong>figlio</strong> restituisce <strong>0</strong>.</li>
+      </ul>
+      <p>Un padre può sospendersi in attesa che un figlio termini con:</p>
       <div class="code-block">
-        <div class="code-head"><span class="lang">C</span></div>
-        <pre><code>pid_t pid = <span class="tok-fn">fork</span>();
-
-<span class="tok-key">if</span> (pid &gt; <span class="tok-num">0</span>) {
-    <span class="tok-com">// sono il PADRE: pid contiene il PID del figlio</span>
-    <span class="tok-key">int</span> status;
-    <span class="tok-fn">wait</span>(&amp;status);                  <span class="tok-com">// mi sospendo finche' il figlio termina</span>
-} <span class="tok-key">else if</span> (pid == <span class="tok-num">0</span>) {
-    <span class="tok-com">// sono il FIGLIO</span>
-    <span class="tok-com">// ... svolgo il mio compito ...</span>
-    <span class="tok-fn">exit</span>(<span class="tok-num">0</span>);                      <span class="tok-com">// stato di uscita = 0</span>
-} <span class="tok-key">else</span> {
-    <span class="tok-com">// fork() ha restituito un valore negativo: creazione fallita</span>
-}</code></pre>
+        <div class="code-head"><span class="lang">C — *NIX</span></div>
+        <pre><code>pid <span class="tok-fn">wait</span> (<span class="tok-key">int</span>* status);</code></pre>
       </div>
-
       <p>
-        Alla chiamata di <code>exit()</code> il sistema operativo chiude i file aperti dal processo,
-        ne rilascia la memoria e salva il valore dell'<strong>exit status</strong> nel descrittore,
-        così che il padre possa recuperarlo con <code>wait()</code>. Il PID del figlio
-        <em>non</em> viene rilasciato e il descrittore <em>non</em> viene distrutto subito: al padre
-        viene segnalata la terminazione di un figlio.
+        Il padre resta sospeso finché un figlio non termina; a quel punto recupera lo stato di uscita che il
+        figlio ha indicato nella sua <code>exit()</code>, e il sistema operativo può finalmente rilasciare il
+        PID del figlio e rimuoverne il descrittore.
       </p>
-      <p>
-        Con <code>wait(&amp;status)</code> il padre si sospende finché un figlio non termina; quando
-        ciò accade, recupera lo stato di uscita. Il valore restituito occupa <strong>due byte</strong>:
-      </p>
-      <ul>
-        <li>nel <strong>byte meno significativo</strong> è indicata la ragione della terminazione (naturale oppure causata da un segnale);</li>
-        <li>nel <strong>byte più significativo</strong> è scritto il valore passato a <code>exit()</code> dal figlio.</li>
-      </ul>
-      <p>Solo dopo la <code>wait()</code> il sistema operativo rilascia il PID del figlio e rimuove il suo descrittore.</p>
 
       <div class="callout warn">
         <span class="ico" aria-hidden="true">🧟</span>
         <p>
           <b>Processi zombie</b>
-          Se un figlio termina <em>prima</em> che il padre chiami <code>wait()</code>, diventa un
+          Se un figlio termina <em>prima</em> che il padre abbia chiamato <code>wait()</code>, diventa un
           processo <strong>«defunct»</strong> o <strong>«zombie»</strong>: è terminato, ma il suo
-          descrittore non può ancora essere rilasciato, perché conserva l'exit status che il padre
-          non ha ancora letto.
+          descrittore non può ancora essere rilasciato.
         </p>
       </div>
 
-      <h2>Il descrittore di processo (PCB)</h2>
+      <h3>Il descrittore di processo (PCB)</h3>
       <p>
         Il sistema operativo rappresenta ogni processo con un <strong>PCB</strong>
-        (<em>Process Control Block</em>), una struttura dati che raccoglie tutte le informazioni
-        necessarie a sospendere e far ripartire il processo come se non fosse mai stato fermato.
+        (<em>Process Control Block</em>), una struttura dati che raccoglie tutte le informazioni sul
+        processo:
       </p>
 
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Gruppo di informazioni</th><th>Contenuto</th></tr>
+            <tr><th>Informazione</th><th>Contenuto</th></tr>
           </thead>
           <tbody>
-            <tr><td>Identificazione</td><td>PID (identificatore unico del processo).</td></tr>
-            <tr><td>Stato</td><td>Stato corrente (running, ready, waiting…).</td></tr>
-            <tr><td>Contesto della CPU</td><td>Program counter e contenuto dei registri (SP, IR, accumulatori).</td></tr>
-            <tr><td>Scheduling</td><td>Priorità, puntatori alle code.</td></tr>
-            <tr><td>Gestione della memoria</td><td>Puntatori alla memoria del processo, registri base e limite.</td></tr>
-            <tr><td>I/O</td><td>Puntatori alle risorse allocate, elenco dei file aperti.</td></tr>
-            <tr><td>Accounting</td><td>Tempo di CPU utilizzato e altre statistiche d'uso.</td></tr>
+            <tr><td>Identificatore</td><td>Il PID, unico per ogni processo.</td></tr>
+            <tr><td>Stato corrente</td><td>Running, ready, waiting…</td></tr>
+            <tr><td>Program counter</td><td>L'indirizzo della prossima istruzione da eseguire.</td></tr>
+            <tr><td>Registri</td><td>Il contenuto dei registri: SP, IR, accumulatori.</td></tr>
+            <tr><td>Scheduling</td><td>Priorità, puntatori alle code…</td></tr>
+            <tr><td>Gestione della memoria</td><td>Puntatori alla memoria del processo, ai registri base e limite…</td></tr>
+            <tr><td>I/O</td><td>Puntatori alle risorse allocate al processo, file aperti…</td></tr>
+            <tr><td>Accounting</td><td>Tempo di CPU utilizzato…</td></tr>
           </tbody>
         </table>
       </div>
@@ -517,26 +431,27 @@ pid <span class="tok-fn">wait</span>(<span class="tok-key">int</span> *status); 
         <span class="ico" aria-hidden="true">📌</span>
         <p>
           <b>Contesto del processo</b>
-          Program counter e registri formano il <strong>contesto</strong> del processo, detto anche
-          <strong>area di salvataggio dello stato della CPU</strong>. È esattamente ciò che il
-          context switching salva e ripristina.
+          Program counter e registri formano il <strong>contesto</strong> del processo, chiamato anche
+          <strong>area di salvataggio dello stato della CPU</strong>: è proprio ciò che il context
+          switching salva e ripristina.
         </p>
       </div>
 
       <p>
-        Il descrittore viene <strong>allocato dinamicamente</strong> e inizializzato alla creazione
-        del processo, e viene rimosso dopo la terminazione. Per gestire tutti i processi il sistema
-        operativo mantiene una <strong>Process Table</strong>: una tabella che contiene i PCB di
-        tutti i processi e viene aggiornata a ogni cambio di stato.
+        Il PCB viene <strong>allocato dinamicamente</strong> e inizializzato quando il processo nasce, e
+        viene rimosso dopo la sua terminazione. Per gestire tutti i processi il sistema operativo mantiene
+        la <strong>Process Table</strong>, una tabella con i PCB di tutti i processi, aggiornata ogni volta
+        che un processo passa da esecuzione a pronto o a bloccato: così potrà essere fatto ripartire più
+        tardi come se non fosse mai stato fermato.
       </p>
 
-      <h2>Simulatore: il ciclo di vita in azione</h2>
+      <h3>Simulatore: il ciclo di vita in azione</h3>
       <p>
-        Quattro processi, un solo processore. Lo scheduler prende il primo della coda dei pronti e
-        gli dà la CPU per un breve <em>quanto</em> di tempo. Mentre è in esecuzione, un processo può
-        finire, esaurire il quanto (e tornare in coda) oppure chiedere un'operazione di I/O (e
-        passare nella lista di attesa). Osserva come i gettoni si spostano fra <strong>RL</strong>,
-        <strong>CPU</strong> e <strong>WL</strong> finché non sono tutti terminati.
+        Quattro processi, un solo processore. Lo scheduler prende il primo della coda dei pronti e gli dà
+        la CPU per un breve <em>quanto</em> di tempo. Mentre è in esecuzione, un processo può finire,
+        esaurire il quanto (e tornare in coda) oppure chiedere un'operazione di I/O (e passare nella lista
+        di attesa). Osserva come i gettoni si spostano fra <strong>RL</strong>, <strong>CPU</strong> e
+        <strong>WL</strong>, e nota che da WL si torna sempre in RL.
       </p>
 
       <div class="demo" id="lcSim">
@@ -576,23 +491,942 @@ pid <span class="tok-fn">wait</span>(<span class="tok-key">int</span> *status); 
         <span class="ico" aria-hidden="true">🧪</span>
         <p>
           <b>Mettiti alla prova</b>
-          Apri l'elenco dei processi attivi sul tuo computer (su Windows: <em>Gestione attività</em>,
-          <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Canc</kbd>) e individua come il sistema operativo
-          attribuisce le <strong>priorità</strong> ai processi.
+          Individua sul tuo computer l'elenco dei processi attivi e prova a capire con quali regole il
+          sistema operativo attribuisce loro le <strong>priorità</strong>. Su Windows li trovi nella
+          finestra <em>Gestione attività</em> (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Canc</kbd>).
         </p>
       </div>
 
+      <h3>Esercizi del capitolo 1</h3>
+
+      <p class="quiz-label">Mappa concettuale</p>
+      <div class="cmap">
+        <span class="cm-node root">Processo</span>
+        <ul>
+          <li><span class="cm-rel">identificato con un</span><span class="cm-node">PID</span></li>
+          <li><span class="cm-rel">può essere in stato di</span><span class="cm-node">Nuovo</span> <span class="cm-node">Esecuzione</span> <span class="cm-node">Attesa</span> <span class="cm-node">Pronto</span> <span class="cm-node">Finito</span></li>
+          <li><span class="cm-rel">occupa memoria</span>
+            <ul>
+              <li><span class="cm-node">Statica</span> <span class="cm-rel">→</span><span class="cm-node">Codice</span> <span class="cm-node">Dati</span> <span class="cm-node">Registri</span></li>
+              <li><span class="cm-node">Dinamica</span> <span class="cm-rel">→</span><span class="cm-node">Stack</span> <span class="cm-node">Heap</span></li>
+            </ul>
+          </li>
+          <li><span class="cm-node">Monoprogrammato</span></li>
+          <li><span class="cm-node">Multiprogrammato</span> <span class="cm-rel">→ i processi</span><span class="cm-node">Cooperano</span> <span class="cm-node">Competono</span></li>
+        </ul>
+      </div>
+
+      <p class="quiz-label">Ora prova tu a rispondere</p>
+      <ol>
+        <li>Che cosa si intende per throughput?</li>
+        <li>Qual è una definizione sintetica di processo?</li>
+        <li>Da che cosa è rappresentato istante per istante un processo?</li>
+        <li>In che cosa consiste la multiprogrammazione?</li>
+        <li>Perché è utile avere processi che cooperano?</li>
+        <li>Qual è la differenza tra cooperazione e competizione?</li>
+        <li>Dallo stato di esecuzione, in quale stato può andare un processo?</li>
+        <li>Dallo stato di wait, in che stato può andare un processo, e quando?</li>
+        <li>Come è chiamato l'interrupt dovuto allo schedulatore che blocca un processo quando ha terminato il suo time slice e manda in esecuzione il processo successivo?</li>
+        <li>Che cosa si intende con sistema operativo della famiglia *NIX Like?</li>
+        <li>Che cosa contiene il Process Control Block?</li>
+      </ol>
+
+      <p class="quiz-label">Scelta multipla</p>
+      <ol class="mc">
+        <li>Quali di queste affermazioni sono errate? <em>(2 risposte esatte)</em>
+          <ol><li>Il programma è un'entità passiva.</li><li>Il programma è un'entità attiva.</li><li>Il processo è un'entità passiva.</li><li>Il processo è un'entità attiva.</li></ol></li>
+        <li>In riferimento alla multiprogrammazione, quale delle seguenti affermazioni è errata?
+          <ol><li>Richiede la contemporanea presenza di più programmi in memoria.</li><li>Permette la contemporanea esecuzione di più processi.</li><li>Permette la contemporanea esecuzione di più istanze di un programma.</li><li>Permette la contemporanea esecuzione di più istanze di un processo.</li></ol></li>
+        <li>Esistono tre modelli di computazione per i processi, indica quelli errati. <em>(2 risposte errate)</em>
+          <ol><li>Modello di computazione indipendente.</li><li>Modello di computazione dipendente.</li><li>Modello di computazione con cooperazione.</li><li>Modello di computazione con competizione.</li><li>Modello di computazione con integrazione.</li></ol></li>
+        <li>In quale situazione può trovarsi un processo rispetto al processore? <em>(Indica quella inesatta)</em>
+          <ol><li>Nuovo (new).</li><li>Esecuzione (running).</li><li>Attesa (sleeping).</li><li>Pronto (ready-to-run).</li><li>Finito (terminated).</li></ol></li>
+        <li>Nella multiprogrammazione, più processi possono essere in running contemporaneamente?
+          <ol><li>Solo nei sistemi multiprocessore.</li><li>Solo nei sistemi con schedulazione.</li><li>Sì, sempre.</li><li>No, mai.</li></ol></li>
+        <li>Dallo stato di esecuzione un processo può uscire per tre motivi, indica quello inesatto.
+          <ol><li>Termina la sua esecuzione.</li><li>Produce un risultato errato (tipo divisione per 0).</li><li>Termina il suo quanto di tempo.</li><li>Gli manca una risorsa per evolvere.</li></ol></li>
+        <li>Che cosa significa l'acronimo PCB?
+          <ol><li>Program Control Block.</li><li>Process Control Block.</li><li>Process CPU Block.</li><li>Program CPU Block.</li></ol></li>
+      </ol>
+
+      <p class="quiz-label">Vero o falso</p>
+      <div class="table-wrap">
+        <table class="vf">
+          <thead><tr><th>#</th><th>Affermazione</th><th>V&nbsp;/&nbsp;F</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Con throughput di sistema si intende il numero di programmi eseguiti per unità di tempo.</td><td>V F</td></tr>
+            <tr><td>2</td><td>Lo scheduling permette a più programmi di evolvere contemporaneamente.</td><td>V F</td></tr>
+            <tr><td>3</td><td>Un processo è nello stato di pronto se ha tutte le risorse necessarie alla sua evoluzione.</td><td>V F</td></tr>
+            <tr><td>4</td><td>Un processo è nello stato di attesa quando gli mancano almeno due risorse per poter evolvere.</td><td>V F</td></tr>
+            <tr><td>5</td><td>Al nuovo processo viene assegnato un identificatore (PID, Process IDentifier).</td><td>V F</td></tr>
+            <tr><td>6</td><td>Dallo stato di sospeso un processo può passare in quello di esecuzione se si rende disponibile la risorsa che sta «aspettando».</td><td>V F</td></tr>
+            <tr><td>7</td><td>La tabella chiamata Process Table contiene tutti i PCB dei singoli processi.</td><td>V F</td></tr>
+            <tr><td>8</td><td>In *NIX, la fork() ritorna al processo figlio appena creato il valore PID = 0.</td><td>V F</td></tr>
+            <tr><td>9</td><td>Uno zombie è un processo figlio senza il padre.</td><td>V F</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="quiz-label">Completamento</p>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Esercizio 1</span>Il diagramma degli stati</p>
+        <p>Disegna il diagramma degli stati di un processo e descrivi ciascuna delle sue transizioni.</p>
+      </section>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Esercizio 2</span>Il Process Control Block</p>
+        <p>Completa lo schema: per ogni riga scrivi un'informazione contenuta nel PCB.</p>
+        <div class="blank-row"><div class="blank">1.</div><div class="blank">2.</div><div class="blank">3.</div><div class="blank">4.</div><div class="blank">5.</div><div class="blank">6.</div></div>
+      </section>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Esercizio 3</span>Il processo nella RAM</p>
+        <p>Indica i componenti del processo nella memoria RAM, distinguendo la parte statica dalla parte dinamica.</p>
+        <div class="blank-row"><div class="blank">Parte statica</div><div class="blank">Parte dinamica</div></div>
+      </section>
+
+      <!-- =============================================================== -->
+      <h2>2 · Risorse e condivisione</h2>
+
+      <h3>Che cos'è una risorsa</h3>
+      <p>
+        Per evolvere un processo ha bisogno di «cose» che il sistema di elaborazione gli mette a
+        disposizione: possiamo proprio immaginare il sistema come un insieme di risorse da distribuire ai
+        processi perché svolgano il loro compito.
+      </p>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Risorsa</b>
+          Una risorsa è una qualsiasi componente, riusabile o meno, hardware o software, necessaria al
+          processo o al sistema.
+        </p>
+      </div>
+
+      <p>
+        Spesso le risorse non bastano per tutti, e i processi devono «accaparrarsele»: competono per la
+        RAM, per l'interfaccia di rete, per le stampanti e soprattutto per il processore, che nelle nostre
+        architetture è uno solo e senza il quale nessun processo può evolvere.
+      </p>
+
+      <h3>Classi, istanze e molteplicità</h3>
+      <p>
+        Le risorse si raggruppano in <strong>classi</strong> di elementi equivalenti fra loro: blocchi di
+        memoria della stessa dimensione, stampanti dello stesso tipo, e così via.
+      </p>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">🧩</span>
+        <p>
+          <b>Classi e istanze</b>
+          Le risorse di una classe si chiamano <strong>istanze</strong> della classe. Il numero di risorse
+          di una classe è la <strong>molteplicità</strong> del tipo di risorsa.
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Esempio: la RAM</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><strong>Classe</strong></td><td>La RAM</td></tr>
+            <tr><td><strong>Istanza</strong></td><td>Una singola cella di memoria</td></tr>
+            <tr><td><strong>Molteplicità</strong></td><td>Il numero di celle, cioè la capacità totale della memoria</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        Un processo di solito non chiede una risorsa <em>particolare</em>, ma una qualsiasi istanza di una
+        classe: il sistema operativo può soddisfarlo assegnandogli un'istanza qualunque di quel tipo. La
+        molteplicità dice quindi quanti processi, al massimo, possono usare la risorsa
+        contemporaneamente: se i processi sono di più, la risorsa va <strong>condivisa</strong> fra quelli
+        che vi accedono in modo concorrente.
+      </p>
+      <blockquote>
+        In un PC il processore è uno solo: la sua molteplicità è 1, quindi può evolvere un solo processo
+        alla volta. Quando vogliamo far evolvere più processi insieme, questi condividono l'unica istanza
+        della risorsa e competono per ottenerla.
+      </blockquote>
+
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">✅</span>
+        <p>
+          <b>Prima si chiede, poi si ottiene</b>
+          Anche la CPU è una risorsa. I processi <em>richiedono</em> le risorse e il sistema operativo le
+          <em>assegna</em> in base alla disponibilità e alle sue politiche di gestione: la richiesta di una
+          risorsa precede <strong>sempre</strong> la sua assegnazione.
+        </p>
+      </div>
+
+      <h3>Condivisione e gestione</h3>
+      <p>Per capire che cosa significa «condividere» una risorsa, partiamo da una vecchia legge ferroviaria:</p>
+      <blockquote>
+        «Quando due treni si avvicinano entrambi a un incrocio, ciascuno deve rallentare fino a fermarsi e
+        non deve ripartire finché l'altro non è passato.» — Legge del Kansas
+      </blockquote>
+      <p>
+        I due treni condividono l'incrocio e competono per averlo a disposizione; servono delle regole che
+        stabiliscano a chi assegnarlo. Condividere vuol dire «avere in comune»: per noi le risorse condivise
+        sono dispositivi hardware o componenti software da assegnare <em>a turno</em> ai processi che le
+        richiedono.
+      </p>
+      <p>
+        La condivisione però non è solo un problema: è anche un <strong>mezzo per scambiarsi
+        informazioni</strong>. Se due processi condividono un'area di memoria con alcune variabili, il primo
+        può scriverci il risultato delle sue elaborazioni e il secondo leggerlo: i due processi stanno
+        cooperando. Questo meccanismo, molto usato, si chiama <strong>modello di cooperazione a memoria
+        comune</strong>.
+      </p>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">🛂</span>
+        <p>
+          <b>Gestore e protocollo di accesso</b>
+          Per ogni risorsa il sistema operativo mette a disposizione un <strong>gestore</strong>, il
+          programma che ne regola l'uso, e un <strong>protocollo di accesso</strong>: la procedura con cui un
+          processo chiede la risorsa, la ottiene, la usa e infine la rilascia perché la possano usare gli altri.
+        </p>
+      </div>
+
+      <h3>Come si classificano richieste e assegnazioni</h3>
+      <p>Il rapporto fra processi e risorse si può classificare in base al tipo di richiesta e al modo in cui la risorsa viene assegnata.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Criterio</th><th>Tipo</th><th>Significato</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="2">Richiesta: <strong>numero</strong></td><td>Singola</td><td>Il caso normale: una sola risorsa di una classe alla volta.</td></tr>
+            <tr><td>Multipla</td><td>Una o più classi e, per ognuna, una o più risorse, da soddisfare per intero: il processo ha bisogno contemporaneamente di almeno due risorse per evolvere.</td></tr>
+            <tr><td rowspan="2">Richiesta: <strong>tipo</strong></td><td>Bloccante</td><td>Se la risorsa non è subito disponibile il processo si sospende, passa in attesa e la richiesta viene accodata; il gestore la riconsidera ogni volta che la risorsa viene rilasciata.</td></tr>
+            <tr><td>Non bloccante</td><td>Se la risorsa manca il processo riceve una notifica, la esamina e continua comunque a evolvere senza sospendersi.</td></tr>
+            <tr><td rowspan="2"><strong>Assegnazione</strong></td><td>Statica</td><td>Fatta alla creazione del processo e mantenuta fino alla sua terminazione. Esempi: il descrittore di processo, l'area di RAM in cui è caricato (se non c'è swapping).</td></tr>
+            <tr><td>Dinamica</td><td>Il caso più frequente: risorse condivise richieste durante la vita del processo, usate e rilasciate quando non servono più (o alla terminazione). Esempio tipico: le periferiche di I/O.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Come si classificano le risorse</h3>
+      <p>Anche le risorse si possono classificare in più modi; i due più importanti sono questi.</p>
+      <p><strong>A. In base alla mutua esclusività</strong></p>
+      <ul>
+        <li>
+          <strong>Risorse seriali</strong>: non possono essere assegnate a più processi
+          contemporaneamente. I processi devono mettersi in coda, «in serie», e aspettare il loro turno:
+          l'accesso è <em>mutuamente esclusivo</em>, perché quando un processo la ottiene gli altri devono
+          attendere che la rilasci. Esempi: la stampante, il CD-ROM.
+        </li>
+        <li>
+          <strong>Risorse non seriali</strong>: ammettono l'accesso contemporaneo di più processi, quindi
+          si possono considerare di molteplicità infinita. Esempio: un file a sola lettura, che può essere
+          letto insieme da un numero qualsiasi di processi.
+        </li>
+      </ul>
+
+      <p><strong>B. In base alla modalità di utilizzo</strong></p>
+      <ul>
+        <li>
+          <strong>Risorse prerilasciabili</strong> (<em>preemptive</em>): mentre un processo la sta
+          usando, la risorsa può essergli sottratta prima che abbia finito, <em>senza danneggiare</em> il
+          suo lavoro. Il processo che subisce il prerilascio forzato si sospende; quando la risorsa gli
+          viene restituita riprende esattamente dal punto in cui era stato interrotto. Esempi: il
+          processore e le aree di memoria.
+        </li>
+        <li>
+          <strong>Risorse non prerilasciabili</strong> (<em>non-preemptive</em>): una volta assegnata, non
+          si può togliere al processo senza danneggiare il compito che sta svolgendo, con il rischio di
+          doverlo rifare da capo. Esempi: la stampante e il masterizzatore.
+        </li>
+      </ul>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <div class="cbody">
+          <b>Risorsa preemptive</b>
+          <p>
+            Una risorsa si dice <strong>preemptive</strong> o <strong>prerilasciabile</strong> se il suo
+            gestore può sottrarla a un processo prima che questo l'abbia effettivamente rilasciata. Perché
+            sia possibile, la risorsa deve avere due caratteristiche:
+          </p>
+          <ul>
+            <li>il suo stato <strong>non si modifica</strong> durante l'utilizzo;</li>
+            <li>il suo stato può essere <strong>facilmente salvato e ripristinato</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Il grafo di Holt</h3>
+      <p>
+        Nel 1972 Richard C. Holt ha proposto un modo per disegnare come le risorse sono allocate ai
+        processi: il <strong>grafo di Holt</strong>, detto anche <strong>grafo delle attese</strong>. Con
+        lui si può rappresentare qualsiasi situazione fra processi e richieste di risorse, ed è
+        utilissimo — lo vedremo — per scoprire le situazioni critiche.
+      </p>
+      <p>Processi e risorse sono due insiemi distinti di nodi:</p>
+      <ul>
+        <li>le <strong>risorse</strong> sono nodi <strong>quadrati</strong> (rettangolari se si tratta di classi o di risorse multiple);</li>
+        <li>i <strong>processi</strong> sono nodi <strong>rotondi</strong>.</li>
+      </ul>
+      <p>I nodi sono collegati da archi orientati:</p>
+      <ul>
+        <li>un arco <strong>dalla risorsa al processo</strong> indica che la risorsa è <strong>assegnata</strong> al processo;</li>
+        <li>un arco <strong>dal processo alla risorsa</strong> indica che il processo l'ha <strong>richiesta</strong> ma non l'ha ottenuta, perché al momento della richiesta non era disponibile.</li>
+      </ul>
+      <p>Il risultato è un grafo:</p>
+      <ul>
+        <li><strong>orientato</strong> (<em>directed graph</em>): ogni arco ha una sola direzione;</li>
+        <li><strong>bipartito</strong>: nessun arco collega due nodi dello stesso insieme, cioè gli archi uniscono sempre un processo e una risorsa.</li>
+      </ul>
+
+      <figure>
+        <div class="demo">
+          <div class="demo-head">Grafo di Holt generale: la molteplicità</div>
+          <div class="demo-stage">
+            <svg class="gsvg" viewBox="0 0 140 60" role="img" aria-label="Una risorsa di molteplicita 3: tre punti dentro il box" style="max-width:150px"><defs><marker id="m7p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m7a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m7q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g></g><g class="gr"><rect x="16" y="8" width="108" height="44" rx="4"/><text class="gr-l" x="119" y="19">R</text><circle class="gr-dot" cx="44" cy="34" r="6.5"/><circle class="gr-dot" cx="70" cy="34" r="6.5"/><circle class="gr-dot" cx="96" cy="34" r="6.5"/></g></svg>
+          </div>
+        </div>
+        <figcaption>
+          Se una classe ha più istanze, la molteplicità si indica con dei punti dentro il box della risorsa
+          (grafo di Holt generale). Qui la risorsa ha molteplicità 3.
+        </figcaption>
+      </figure>
+
+      <p><strong>Esempio 1.</strong> Tre processi (P1, P2, P3) e tre risorse (R1, R2, R3), tutte di molteplicità 1, generano questa sequenza di richieste:</p>
+      <div class="code-block">
+        <div class="code-head"><span class="lang">Sequenza di richieste</span></div>
+        <pre><code>P1 <span class="tok-key">richiede</span> R1      <span class="tok-com">//gli viene assegnata</span>
+P2 <span class="tok-key">richiede</span> R2      <span class="tok-com">//gli viene assegnata</span>
+P2 <span class="tok-key">richiede</span> R3      <span class="tok-com">//gli viene assegnata</span>
+P3 <span class="tok-key">richiede</span> R1      <span class="tok-com">//NON gli viene assegnata, P3 rimane in attesa</span></code></pre>
+      </div>
+      <figure>
+        <div class="demo">
+          <div class="demo-head">Grafo di Holt dell'esempio 1</div>
+          <div class="demo-stage">
+            <svg class="gsvg" viewBox="0 0 340 165" role="img" aria-label="Grafo di Holt: R1 assegnata a P1, R2 e R3 assegnate a P2, P3 attende R1" style="max-width:360px"><defs><marker id="m1p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m1a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m1q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g><line class="ga" x1="60" y1="45" x2="60" y2="115" marker-end="url(#m1a)"/><line class="ga" x1="170" y1="45" x2="170" y2="115" marker-end="url(#m1a)"/><line class="ga" x1="274.7" y1="42.6" x2="185" y2="121.8" marker-end="url(#m1a)"/><line class="gq" x1="263.6" y1="127.5" x2="95" y2="50.1" marker-end="url(#m1q)"/></g><g class="gr"><rect x="28" y="12" width="64" height="44" rx="4"/><text class="gr-l" x="87" y="23">R1</text><circle class="gr-dot" cx="60" cy="38" r="6.5"/></g><g class="gr"><rect x="138" y="12" width="64" height="44" rx="4"/><text class="gr-l" x="197" y="23">R2</text><circle class="gr-dot" cx="170" cy="38" r="6.5"/></g><g class="gr"><rect x="248" y="12" width="64" height="44" rx="4"/><text class="gr-l" x="307" y="23">R3</text><circle class="gr-dot" cx="280" cy="38" r="6.5"/></g><g class="gn gproc"><circle cx="60" cy="135" r="17"/><text x="60" y="139.5">P1</text></g><g class="gn gproc"><circle cx="170" cy="135" r="17"/><text x="170" y="139.5">P2</text></g><g class="gn gproc"><circle cx="280" cy="135" r="17"/><text x="280" y="139.5">P3</text></g></svg>
+            <div class="g-legend"><span><i></i>risorsa assegnata</span><span><i class="q"></i>richiesta pendente</span></div>
+          </div>
+        </div>
+      </figure>
+
+      <p><strong>Esempio 2.</strong> Ora le classi hanno molteplicità diverse: R1 ha molteplicità 2, R2 ha molteplicità 1, R3 ha molteplicità 3.</p>
+      <div class="code-block">
+        <div class="code-head"><span class="lang">Sequenza di richieste</span></div>
+        <pre><code>P1 <span class="tok-key">richiede</span> R1      <span class="tok-com">//gli viene assegnata</span>
+P2 <span class="tok-key">richiede</span> R1      <span class="tok-com">//gli viene assegnata</span>
+P2 <span class="tok-key">richiede</span> R2      <span class="tok-com">//gli viene assegnata</span>
+P2 <span class="tok-key">richiede</span> R3      <span class="tok-com">//gli viene assegnata</span>
+P2 <span class="tok-key">richiede</span> R3      <span class="tok-com">//gli viene assegnata</span>
+P3 <span class="tok-key">richiede</span> R1      <span class="tok-com">//NON gli viene assegnata, P3 rimane in attesa</span>
+P1 <span class="tok-key">richiede</span> R2      <span class="tok-com">//NON gli viene assegnata, P1 rimane in attesa</span></code></pre>
+      </div>
+      <figure>
+        <div class="demo">
+          <div class="demo-head">Grafo di Holt dell'esempio 2</div>
+          <div class="demo-stage">
+            <svg class="gsvg" viewBox="0 0 330 285" role="img" aria-label="Grafo di Holt generale: R1 con due istanze assegnate a P1 e P2, R2 assegnata a P2, due istanze di R3 assegnate a P2; P3 attende R1, P1 attende R2" style="max-width:330px"><defs><marker id="m2p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m2a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m2q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g><line class="ga" x1="79.3" y1="44.5" x2="47.6" y2="121.5" marker-end="url(#m2a)"/><line class="ga" x1="111.4" y1="44.1" x2="155.2" y2="122.5" marker-end="url(#m2a)"/><line class="ga" x1="231" y1="43.8" x2="176.3" y2="123.5" marker-end="url(#m2a)"/><line class="ga" x1="140.6" y1="247.2" x2="160.6" y2="159.5" marker-end="url(#m2a)"/><line class="ga" x1="165" y1="247" x2="165" y2="160" marker-end="url(#m2a)"/><line class="gq" x1="274.2" y1="131.4" x2="139" y2="57.9" marker-end="url(#m2q)"/><line class="gq" x1="55.8" y1="131.4" x2="200" y2="53" marker-end="url(#m2q)"/></g><g class="gr"><rect x="54" y="12" width="82" height="44" rx="4"/><text class="gr-l" x="131" y="23">R1</text><circle class="gr-dot" cx="82" cy="38" r="6.5"/><circle class="gr-dot" cx="108" cy="38" r="6.5"/></g><g class="gr"><rect x="203" y="12" width="64" height="44" rx="4"/><text class="gr-l" x="262" y="23">R2</text><circle class="gr-dot" cx="235" cy="38" r="6.5"/></g><g class="gr"><rect x="111" y="228" width="108" height="44" rx="4"/><text class="gr-l" x="214" y="239">R3</text><circle class="gr-dot" cx="139" cy="254" r="6.5"/><circle class="gr-dot" cx="165" cy="254" r="6.5"/><circle class="gr-dot" cx="191" cy="254" r="6.5"/></g><g class="gn gproc"><circle cx="40" cy="140" r="17"/><text x="40" y="144.5">P1</text></g><g class="gn gproc"><circle cx="165" cy="140" r="17"/><text x="165" y="144.5">P2</text></g><g class="gn gproc"><circle cx="290" cy="140" r="17"/><text x="290" y="144.5">P3</text></g></svg>
+            <div class="g-legend"><span><i></i>risorsa assegnata</span><span><i class="q"></i>richiesta pendente</span></div>
+          </div>
+        </div>
+        <figcaption>Le due istanze di R1 sono andate a P1 e P2: quando arriva P3, R1 non ha più istanze libere.</figcaption>
+      </figure>
+
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">⚠️</span>
+        <p>
+          <b>Solo le richieste pendenti</b>
+          Nel grafo di Holt <em>non</em> si disegnano le richieste che possono essere soddisfatte, ma solo
+          quelle <strong>pendenti</strong>. Le frecce che vanno da un processo a una risorsa indicano le
+          «risorse mancanti» al processo per evolvere, che in quel momento sono assegnate ad altri.
+        </p>
+      </div>
+
+      <h3>Riducibilità del grafo di Holt</h3>
+      <p>
+        Spesso è utile guardare la situazione «spostata in avanti nel tempo». Un processo che non aspetta
+        nessuna risorsa — nel grafo ha <em>solo archi entranti</em> e nessun arco uscente — sta
+        sicuramente evolvendo: prima o poi finirà e libererà ciò che usa. Togliendo dal grafo questi
+        processi si ottiene il <strong>grafo ridotto</strong>.
+      </p>
+
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">💡</span>
+        <p>
+          <b>L'idea alla base della riduzione</b>
+          Un processo che non ha bisogno di altre risorse per evolvere prima o poi terminerà, rilasciando
+          le risorse che sta usando: non è un ostacolo per i processi che le stanno aspettando. Il grafo
+          ridotto mostra già questa situazione futura, ed è la base per scoprire le situazioni di
+          <strong>blocco del sistema</strong> (<em>stallo</em>).
+        </p>
+      </div>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Grafo riducibile</b>
+          Un grafo di Holt si dice <strong>riducibile</strong> se esiste almeno un nodo di tipo processo
+          con solo archi entranti.
+        </p>
+      </div>
+
+      <p>
+        Ridurre un processo significa considerarlo terminato e cancellare i suoi archi entranti: le risorse
+        che teneva tornano libere e possono essere assegnate a chi le aspettava. Segui i due esempi passo
+        per passo.
+      </p>
+
+      <div class="demo" id="redDemo">
+        <div class="demo-head">La riduzione di un grafo di Holt, passo per passo</div>
+        <div class="demo-stage">
+          <div class="step-pane" data-ex="1" data-step="0" data-text="P1 ha due istanze di R1 e l'unica istanza di R2, e non aspetta nient'altro: ha solo archi entranti, quindi sta sicuramente evolvendo e prima o poi rilascerà quello che usa. P2 invece attende R2.">
+            <svg class="gsvg" viewBox="0 0 260 260" role="img" aria-label="P1 ha due istanze di R1 e R2, P2 ha una istanza di R1 e attende R2" style="max-width:280px"><defs><marker id="m8p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m8a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m8q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g><line class="ga" x1="101" y1="44.3" x2="68.6" y2="112" marker-end="url(#m8a)"/><line class="ga" x1="125.8" y1="43.6" x2="72.1" y2="114.1" marker-end="url(#m8a)"/><line class="ga" x1="159" y1="44.3" x2="191.4" y2="112" marker-end="url(#m8a)"/><line class="ga" x1="126" y1="226.2" x2="71.3" y2="146.5" marker-end="url(#m8a)"/><line class="gq" x1="189.5" y1="144.6" x2="147.9" y2="203" marker-end="url(#m8q)"/></g><g class="gr"><rect x="76" y="12" width="108" height="44" rx="4"/><text class="gr-l" x="179" y="23">R1</text><circle class="gr-dot" cx="104" cy="38" r="6.5"/><circle class="gr-dot" cx="130" cy="38" r="6.5"/><circle class="gr-dot" cx="156" cy="38" r="6.5"/></g><g class="gr"><rect x="98" y="206" width="64" height="44" rx="4"/><text class="gr-l" x="157" y="217">R2</text><circle class="gr-dot" cx="130" cy="232" r="6.5"/></g><g class="gn gproc"><circle cx="60" cy="130" r="17"/><text x="60" y="134.5">P1</text></g><g class="gn gproc"><circle cx="200" cy="130" r="17"/><text x="200" y="134.5">P2</text></g></svg>
+          </div>
+          <div class="step-pane" data-ex="1" data-step="1" data-text="Riduciamo P1: lo consideriamo terminato ed eliminiamo i suoi archi entranti. R2 si libera e viene assegnata a P2, che ora ha tutte le risorse che gli servono." hidden>
+            <svg class="gsvg" viewBox="0 0 260 260" role="img" aria-label="Dopo la riduzione di P1: P2 ottiene R2" style="max-width:280px"><defs><marker id="m9p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m9a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m9q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g><line class="ga" x1="159" y1="44.3" x2="191.4" y2="112" marker-end="url(#m9a)"/><line class="ga" x1="134" y1="226.2" x2="188.7" y2="146.5" marker-end="url(#m9a)"/></g><g class="gr"><rect x="76" y="12" width="108" height="44" rx="4"/><text class="gr-l" x="179" y="23">R1</text><circle class="gr-dot" cx="104" cy="38" r="6.5"/><circle class="gr-dot" cx="130" cy="38" r="6.5"/><circle class="gr-dot" cx="156" cy="38" r="6.5"/></g><g class="gr"><rect x="98" y="206" width="64" height="44" rx="4"/><text class="gr-l" x="157" y="217">R2</text><circle class="gr-dot" cx="130" cy="232" r="6.5"/></g><g class="gn gproc"><circle cx="60" cy="130" r="17"/><text x="60" y="134.5">P1</text></g><g class="gn gproc"><circle cx="200" cy="130" r="17"/><text x="200" y="134.5">P2</text></g></svg>
+          </div>
+          <div class="step-pane" data-ex="1" data-step="2" data-text="Anche P2 ora può evolvere: effettuiamo la riduzione anche per lui. Il grafo non ha più archi." hidden>
+            <svg class="gsvg" viewBox="0 0 260 260" role="img" aria-label="Dopo la riduzione di P2: nessun arco" style="max-width:280px"><defs><marker id="m10p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m10a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m10q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g></g><g class="gr"><rect x="76" y="12" width="108" height="44" rx="4"/><text class="gr-l" x="179" y="23">R1</text><circle class="gr-dot" cx="104" cy="38" r="6.5"/><circle class="gr-dot" cx="130" cy="38" r="6.5"/><circle class="gr-dot" cx="156" cy="38" r="6.5"/></g><g class="gr"><rect x="98" y="206" width="64" height="44" rx="4"/><text class="gr-l" x="157" y="217">R2</text><circle class="gr-dot" cx="130" cy="232" r="6.5"/></g><g class="gn gproc"><circle cx="60" cy="130" r="17"/><text x="60" y="134.5">P1</text></g><g class="gn gproc"><circle cx="200" cy="130" r="17"/><text x="200" y="134.5">P2</text></g></svg>
+          </div>
+          <div class="step-pane" data-ex="2" data-step="0" data-text="P3 ha un'istanza di R1 e non aspetta nulla: può evolvere e prima o poi rilascerà R1. P1 attende R1; P2 attende R2, che è assegnata a P1." hidden>
+            <svg class="gsvg" viewBox="0 0 280 270" role="img" aria-label="P3 e P2 hanno R1, P1 ha R2; P1 attende R1, P2 attende R2" style="max-width:290px"><defs><marker id="m11p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m11a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m11q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g><line class="ga" x1="133" y1="95.4" x2="222.9" y2="40.4" marker-end="url(#m11a)"/><line class="ga" x1="158.6" y1="103.2" x2="224.1" y2="152.9" marker-end="url(#m11a)"/><line class="ga" x1="134.5" y1="239.7" x2="55.7" y2="177.4" marker-end="url(#m11a)"/><line class="gq" x1="54.7" y1="154.7" x2="104.3" y2="120" marker-end="url(#m11q)"/><line class="gq" x1="225.6" y1="175.8" x2="173.3" y2="215" marker-end="url(#m11q)"/></g><g class="gr"><rect x="99" y="73" width="82" height="44" rx="4"/><text class="gr-l" x="176" y="84">R1</text><circle class="gr-dot" cx="127" cy="99" r="6.5"/><circle class="gr-dot" cx="153" cy="99" r="6.5"/></g><g class="gr"><rect x="108" y="218" width="64" height="44" rx="4"/><text class="gr-l" x="167" y="229">R2</text><circle class="gr-dot" cx="140" cy="244" r="6.5"/></g><g class="gn gproc"><circle cx="40" cy="165" r="17"/><text x="40" y="169.5">P1</text></g><g class="gn gproc"><circle cx="240" cy="165" r="17"/><text x="240" y="169.5">P2</text></g><g class="gn gproc"><circle cx="240" cy="30" r="17"/><text x="240" y="34.5">P3</text></g></svg>
+          </div>
+          <div class="step-pane" data-ex="2" data-step="1" data-text="Riduciamo P3: l'istanza di R1 che teneva viene assegnata a P1. Ora P1 ha tutto ciò che gli serve: evolverà e rilascerà entrambe le risorse." hidden>
+            <svg class="gsvg" viewBox="0 0 280 270" role="img" aria-label="Ridotto P3: R1 passa a P1, P2 attende ancora R2" style="max-width:290px"><defs><marker id="m12p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m12a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m12q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g><line class="ga" x1="121.4" y1="103.2" x2="55.9" y2="152.9" marker-end="url(#m12a)"/><line class="ga" x1="158.6" y1="103.2" x2="224.1" y2="152.9" marker-end="url(#m12a)"/><line class="ga" x1="134.5" y1="239.7" x2="55.7" y2="177.4" marker-end="url(#m12a)"/><line class="gq" x1="225.6" y1="175.8" x2="173.3" y2="215" marker-end="url(#m12q)"/></g><g class="gr"><rect x="99" y="73" width="82" height="44" rx="4"/><text class="gr-l" x="176" y="84">R1</text><circle class="gr-dot" cx="127" cy="99" r="6.5"/><circle class="gr-dot" cx="153" cy="99" r="6.5"/></g><g class="gr"><rect x="108" y="218" width="64" height="44" rx="4"/><text class="gr-l" x="167" y="229">R2</text><circle class="gr-dot" cx="140" cy="244" r="6.5"/></g><g class="gn gproc"><circle cx="40" cy="165" r="17"/><text x="40" y="169.5">P1</text></g><g class="gn gproc"><circle cx="240" cy="165" r="17"/><text x="240" y="169.5">P2</text></g><g class="gn gproc"><circle cx="240" cy="30" r="17"/><text x="240" y="34.5">P3</text></g></svg>
+          </div>
+          <div class="step-pane" data-ex="2" data-step="2" data-text="Riduciamo P1: R2 viene assegnata a P2, che a questo punto può evolvere anche lui." hidden>
+            <svg class="gsvg" viewBox="0 0 280 270" role="img" aria-label="Ridotto P1: P2 ottiene R2 e puo evolvere" style="max-width:290px"><defs><marker id="m13p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m13a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m13q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g><line class="ga" x1="158.6" y1="103.2" x2="224.1" y2="152.9" marker-end="url(#m13a)"/><line class="ga" x1="145.5" y1="239.7" x2="224.3" y2="177.4" marker-end="url(#m13a)"/></g><g class="gr"><rect x="99" y="73" width="82" height="44" rx="4"/><text class="gr-l" x="176" y="84">R1</text><circle class="gr-dot" cx="127" cy="99" r="6.5"/><circle class="gr-dot" cx="153" cy="99" r="6.5"/></g><g class="gr"><rect x="108" y="218" width="64" height="44" rx="4"/><text class="gr-l" x="167" y="229">R2</text><circle class="gr-dot" cx="140" cy="244" r="6.5"/></g><g class="gn gproc"><circle cx="40" cy="165" r="17"/><text x="40" y="169.5">P1</text></g><g class="gn gproc"><circle cx="240" cy="165" r="17"/><text x="240" y="169.5">P2</text></g><g class="gn gproc"><circle cx="240" cy="30" r="17"/><text x="240" y="34.5">P3</text></g></svg>
+          </div>
+          <div class="g-legend"><span><i></i>risorsa assegnata</span><span><i class="q"></i>richiesta pendente</span></div>
+          <p class="step-text" id="redText" aria-live="polite"></p>
+        </div>
+        <div class="demo-controls">
+          <button class="btn btn-ghost btn-sm" id="redEx1" type="button" aria-pressed="true">Esempio 1</button>
+          <button class="btn btn-ghost btn-sm" id="redEx2" type="button" aria-pressed="false">Esempio 2</button>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-sm" id="redPrev" type="button">◀ Indietro</button>
+          <button class="btn btn-ghost btn-sm" id="redNext" type="button">Avanti ▶</button>
+          <span class="demo-note" id="redCount">passo 1 / 3</span>
+        </div>
+      </div>
+
+      <h3>Esercizi del capitolo 2</h3>
+
+      <p class="quiz-label">Mappa concettuale</p>
+      <div class="cmap">
+        <span class="cm-node root">Risorsa</span>
+        <ul>
+          <li><span class="cm-rel">organizzata in</span><span class="cm-node">Classi</span> <span class="cm-rel">composte da</span><span class="cm-node">Istanze</span></li>
+          <li><span class="cm-rel">l'allocazione è rappresentata nel</span><span class="cm-node">Grafo di Holt</span></li>
+          <li><span class="cm-rel">classificata in base a</span>
+            <ul>
+              <li><span class="cm-node">Tipo richieste</span>
+                <ul>
+                  <li><span class="cm-node">In base al numero</span> <span class="cm-rel">→</span><span class="cm-node">Singola</span> <span class="cm-node">Multipla</span></li>
+                  <li><span class="cm-node">In base al tipo</span> <span class="cm-rel">→</span><span class="cm-node">Bloccante</span> <span class="cm-node">Non bloccante</span></li>
+                </ul>
+              </li>
+              <li><span class="cm-node">Modalità assegnazione</span> <span class="cm-rel">→</span><span class="cm-node">Statica</span> <span class="cm-node">Dinamica</span></li>
+              <li><span class="cm-node">Tipologia</span> <span class="cm-rel">in base a</span>
+                <ul>
+                  <li><span class="cm-node">Modalità utilizzo</span> <span class="cm-rel">→</span><span class="cm-node">Prerilasciabili</span> <span class="cm-node">Non prerilasciabili</span></li>
+                  <li><span class="cm-node">Mutua esclusività</span></li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+
+      <p class="quiz-label">Ora prova tu a rispondere</p>
+      <ol>
+        <li>Che cosa si intende per risorsa?</li>
+        <li>Che cos'è la molteplicità della risorsa?</li>
+        <li>In base a quali criteri possono essere classificate le richieste di assegnazione delle risorse?</li>
+        <li>Che cosa si intende per richiesta bloccante?</li>
+        <li>Quali sono le differenze tra assegnazione statica e assegnazione dinamica?</li>
+        <li>Come possono essere classificate le risorse?</li>
+        <li>Che cos'è una risorsa seriale?</li>
+        <li>Che cosa si intende per risorsa prerilasciabile?</li>
+        <li>A che cosa servono i grafi di Holt?</li>
+        <li>Come si procede per effettuare la riduzione di un grafo di Holt?</li>
+      </ol>
+
+      <p class="quiz-label">Scelta multipla</p>
+      <ol class="mc">
+        <li>Le richieste di assegnazione delle risorse possono essere classificate: <em>(2 risposte esatte)</em>
+          <ol><li>secondo il numero.</li><li>secondo il tempo di utilizzo.</li><li>secondo il tipo di richiesta che effettuano.</li><li>secondo il tempo di attesa.</li></ol></li>
+        <li>Le modalità di assegnazione delle risorse possono essere classificate in: <em>(2 risposte esatte)</em>
+          <ol><li>statica.</li><li>permanente.</li><li>dinamica.</li><li>condivisa.</li><li>temporanea.</li><li>esclusiva.</li></ol></li>
+        <li>Le risorse possono essere classificate: <em>(2 risposte esatte)</em>
+          <ol><li>in base al loro costo.</li><li>in base alla mutua esclusività.</li><li>in base alla modalità di utilizzo.</li><li>in base alla loro molteplicità.</li><li>in base alla loro velocità.</li></ol></li>
+        <li>Nei grafi di Holt: <em>(3 risposte esatte)</em>
+          <ol><li>le risorse e i processi costituiscono due sottoinsiemi e sono rappresentati mediante nodi.</li><li>le risorse sono rappresentate mediante nodi di forma quadrata.</li><li>le classi di risorsa sono rappresentate mediante nodi di forma quadrata.</li><li>l'arco che connette una risorsa a un processo indica che la risorsa è assegnata al processo.</li><li>l'arco che connette un processo a una risorsa indica che il processo sta usando la risorsa.</li></ol></li>
+      </ol>
+
+      <p class="quiz-label">Vero o falso</p>
+      <div class="table-wrap">
+        <table class="vf">
+          <thead><tr><th>#</th><th>Affermazione</th><th>V&nbsp;/&nbsp;F</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Il numero di risorse in una classe viene detto replicazione del tipo di risorsa.</td><td>V F</td></tr>
+            <tr><td>2</td><td>Un processo all'occorrenza può richiedere una particolare risorsa di una classe.</td><td>V F</td></tr>
+            <tr><td>3</td><td>Se il numero di processi è maggiore della molteplicità di una risorsa, questa viene condivisa.</td><td>V F</td></tr>
+            <tr><td>4</td><td>I processi accedono concorrentemente alle risorse condivise.</td><td>V F</td></tr>
+            <tr><td>5</td><td>Un processo effettua una richiesta multipla se necessita contemporaneamente di almeno due risorse per poter evolvere.</td><td>V F</td></tr>
+            <tr><td>6</td><td>Una richiesta di risorsa è non bloccante se essa può essere utilizzata in modo condiviso.</td><td>V F</td></tr>
+            <tr><td>7</td><td>Una periferica di I/O è un esempio tipico di risorsa assegnata staticamente.</td><td>V F</td></tr>
+            <tr><td>8</td><td>Un esempio tipico di risorsa con accesso seriale è il CD-ROM.</td><td>V F</td></tr>
+            <tr><td>9</td><td>Una risorsa si dice preemptive se può venire sottratta al processo che la sta utilizzando.</td><td>V F</td></tr>
+            <tr><td>10</td><td>Nei grafi di Holt si rappresentano le richieste che possono essere soddisfatte.</td><td>V F</td></tr>
+            <tr><td>11</td><td>Un grafo di Holt è riducibile se esiste almeno un nodo di tipo processo con solo archi entranti.</td><td>V F</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="quiz-label">Esercizi</p>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Esercizio 1</span>Quattro processi, quattro risorse</p>
+        <p>
+          Abbiamo quattro processi A, B, C, D e quattro risorse R, S, T, Q; il sistema alloca le risorse
+          disponibili al primo processo che le richiede. La sequenza di richieste è:
+        </p>
+        <div class="code-block">
+          <div class="code-head"><span class="lang">Sequenza di richieste</span></div>
+          <pre><code>a. C <span class="tok-key">richiede</span> R
+b. D <span class="tok-key">richiede</span> T
+c. B <span class="tok-key">richiede</span> T
+d. A <span class="tok-key">richiede</span> S
+e. A <span class="tok-key">richiede</span> Q
+f. A <span class="tok-key">richiede</span> R
+g. C <span class="tok-key">richiede</span> T</code></pre>
+        </div>
+        <p>Rappresenta la situazione finale mediante un grafo di Holt.</p>
+      </section>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Esercizio 2</span>Con un rilascio</p>
+        <p>
+          Abbiamo tre processi A, B, C e tre risorse Q, R, S; il sistema alloca le risorse disponibili al
+          primo processo che le richiede. La sequenza è:
+        </p>
+        <div class="code-block">
+          <div class="code-head"><span class="lang">Sequenza di richieste</span></div>
+          <pre><code>a. A <span class="tok-key">richiede</span> Q;
+b. C <span class="tok-key">richiede</span> S;
+c. C <span class="tok-key">richiede</span> Q;
+d. B <span class="tok-key">richiede</span> R;
+e. B <span class="tok-key">richiede</span> S;
+f. A <span class="tok-key">rilascia</span> Q;
+g. A <span class="tok-key">richiede</span> S;
+h. C <span class="tok-key">richiede</span> R.</code></pre>
+        </div>
+        <p>Rappresenta la situazione finale mediante un grafo di Holt.</p>
+      </section>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Esercizio 3</span>Cinque risorse seriali e le riduzioni</p>
+        <p>
+          Un sistema ha 5 risorse (R, S, T, U, V) seriali e non prerilasciabili, contese da cinque processi
+          (A, B, C, D, E); il sistema alloca le risorse disponibili al primo processo che le richiede. La
+          sequenza è:
+        </p>
+        <div class="code-block">
+          <div class="code-head"><span class="lang">Sequenza di richieste</span></div>
+          <pre><code>a. B <span class="tok-key">richiede</span> R        f. E <span class="tok-key">richiede</span> U
+b. A <span class="tok-key">richiede</span> R        g. D <span class="tok-key">richiede</span> V
+c. A <span class="tok-key">richiede</span> S        h. C <span class="tok-key">richiede</span> U
+d. C <span class="tok-key">richiede</span> T        i. E <span class="tok-key">richiede</span> R
+e. A <span class="tok-key">richiede</span> T        j. D <span class="tok-key">richiede</span> T</code></pre>
+        </div>
+        <ul>
+          <li>Rappresenta lo stato del sistema con il grafo di Holt.</li>
+          <li>Per quale processo è possibile effettuare una riduzione? Rappresenta il grafo ridotto.</li>
+          <li>Sono possibili altre riduzioni? In caso affermativo procedi con tutte le successive riduzioni possibili.</li>
+        </ul>
+      </section>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Esercizio 4</span>Quale processo si può ridurre?</p>
+        <p>Per ciascuno dei grafi di Holt seguenti, indica per quale processo è possibile effettuare una riduzione e disegna il grafo ridotto.</p>
+        <div class="gfig">
+          <div><svg class="gsvg" viewBox="0 0 330 285" role="img" aria-label="Grafo a: P1 attende R2, P3 attende R1" style="max-width:330px"><defs><marker id="m3p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m3a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m3q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g><line class="ga" x1="79.3" y1="44.5" x2="47.6" y2="121.5" marker-end="url(#m3a)"/><line class="ga" x1="111.4" y1="44.1" x2="155.2" y2="122.5" marker-end="url(#m3a)"/><line class="ga" x1="231" y1="43.8" x2="176.3" y2="123.5" marker-end="url(#m3a)"/><line class="ga" x1="140.6" y1="247.2" x2="160.6" y2="159.5" marker-end="url(#m3a)"/><line class="ga" x1="165" y1="247" x2="165" y2="160" marker-end="url(#m3a)"/><line class="gq" x1="55.8" y1="131.4" x2="200" y2="53" marker-end="url(#m3q)"/><line class="gq" x1="274.2" y1="131.4" x2="139" y2="57.9" marker-end="url(#m3q)"/></g><g class="gr"><rect x="54" y="12" width="82" height="44" rx="4"/><text class="gr-l" x="131" y="23">R1</text><circle class="gr-dot" cx="82" cy="38" r="6.5"/><circle class="gr-dot" cx="108" cy="38" r="6.5"/></g><g class="gr"><rect x="203" y="12" width="64" height="44" rx="4"/><text class="gr-l" x="262" y="23">R2</text><circle class="gr-dot" cx="235" cy="38" r="6.5"/></g><g class="gr"><rect x="111" y="228" width="108" height="44" rx="4"/><text class="gr-l" x="214" y="239">R3</text><circle class="gr-dot" cx="139" cy="254" r="6.5"/><circle class="gr-dot" cx="165" cy="254" r="6.5"/><circle class="gr-dot" cx="191" cy="254" r="6.5"/></g><g class="gn gproc"><circle cx="40" cy="140" r="17"/><text x="40" y="144.5">P1</text></g><g class="gn gproc"><circle cx="165" cy="140" r="17"/><text x="165" y="144.5">P2</text></g><g class="gn gproc"><circle cx="290" cy="140" r="17"/><text x="290" y="144.5">P3</text></g></svg><p class="cap">a.</p></div>
+          <div><svg class="gsvg" viewBox="0 0 330 285" role="img" aria-label="Grafo b: P1 attende R1, P3 attende R3" style="max-width:330px"><defs><marker id="m4p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m4a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m4q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g><line class="ga" x1="79.3" y1="44.5" x2="47.6" y2="121.5" marker-end="url(#m4a)"/><line class="ga" x1="111.4" y1="44.1" x2="155.2" y2="122.5" marker-end="url(#m4a)"/><line class="ga" x1="231" y1="43.8" x2="176.3" y2="123.5" marker-end="url(#m4a)"/><line class="ga" x1="140.6" y1="247.2" x2="160.6" y2="159.5" marker-end="url(#m4a)"/><line class="ga" x1="165" y1="247" x2="165" y2="160" marker-end="url(#m4a)"/><line class="gq" x1="48.3" y1="124" x2="82" y2="59" marker-end="url(#m4q)"/><line class="gq" x1="276.5" y1="151.9" x2="193.4" y2="225" marker-end="url(#m4q)"/></g><g class="gr"><rect x="54" y="12" width="82" height="44" rx="4"/><text class="gr-l" x="131" y="23">R1</text><circle class="gr-dot" cx="82" cy="38" r="6.5"/><circle class="gr-dot" cx="108" cy="38" r="6.5"/></g><g class="gr"><rect x="203" y="12" width="64" height="44" rx="4"/><text class="gr-l" x="262" y="23">R2</text><circle class="gr-dot" cx="235" cy="38" r="6.5"/></g><g class="gr"><rect x="111" y="228" width="108" height="44" rx="4"/><text class="gr-l" x="214" y="239">R3</text><circle class="gr-dot" cx="139" cy="254" r="6.5"/><circle class="gr-dot" cx="165" cy="254" r="6.5"/><circle class="gr-dot" cx="191" cy="254" r="6.5"/></g><g class="gn gproc"><circle cx="40" cy="140" r="17"/><text x="40" y="144.5">P1</text></g><g class="gn gproc"><circle cx="165" cy="140" r="17"/><text x="165" y="144.5">P2</text></g><g class="gn gproc"><circle cx="290" cy="140" r="17"/><text x="290" y="144.5">P3</text></g></svg><p class="cap">b.</p></div>
+          <div><svg class="gsvg" viewBox="0 0 330 285" role="img" aria-label="Grafo c: P1 attende R1, P3 attende R3" style="max-width:330px"><defs><marker id="m5p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m5a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m5q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g><line class="ga" x1="79.3" y1="44.5" x2="47.6" y2="121.5" marker-end="url(#m5a)"/><line class="ga" x1="111.4" y1="44.1" x2="155.2" y2="122.5" marker-end="url(#m5a)"/><line class="ga" x1="231" y1="43.8" x2="176.3" y2="123.5" marker-end="url(#m5a)"/><line class="ga" x1="140.6" y1="247.2" x2="160.6" y2="159.5" marker-end="url(#m5a)"/><line class="ga" x1="165" y1="247" x2="165" y2="160" marker-end="url(#m5a)"/><line class="gq" x1="48.3" y1="124" x2="82" y2="59" marker-end="url(#m5q)"/><line class="gq" x1="276.5" y1="151.9" x2="193.4" y2="225" marker-end="url(#m5q)"/></g><g class="gr"><rect x="54" y="12" width="82" height="44" rx="4"/><text class="gr-l" x="131" y="23">R1</text><circle class="gr-dot" cx="82" cy="38" r="6.5"/><circle class="gr-dot" cx="108" cy="38" r="6.5"/></g><g class="gr"><rect x="203" y="12" width="64" height="44" rx="4"/><text class="gr-l" x="262" y="23">R2</text><circle class="gr-dot" cx="235" cy="38" r="6.5"/></g><g class="gr"><rect x="111" y="228" width="108" height="44" rx="4"/><text class="gr-l" x="214" y="239">R3</text><circle class="gr-dot" cx="139" cy="254" r="6.5"/><circle class="gr-dot" cx="165" cy="254" r="6.5"/><circle class="gr-dot" cx="191" cy="254" r="6.5"/></g><g class="gn gproc"><circle cx="40" cy="140" r="17"/><text x="40" y="144.5">P1</text></g><g class="gn gproc"><circle cx="165" cy="140" r="17"/><text x="165" y="144.5">P2</text></g><g class="gn gproc"><circle cx="290" cy="140" r="17"/><text x="290" y="144.5">P3</text></g></svg><p class="cap">c.</p></div>
+          <div><svg class="gsvg" viewBox="0 0 330 285" role="img" aria-label="Grafo d: P1 attende R1, P3 attende R2" style="max-width:330px"><defs><marker id="m6p" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m6a" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-a" d="M0 0l7 3.2L0 6.4z"/></marker><marker id="m6q" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-q" d="M0 0l7 3.2L0 6.4z"/></marker></defs><g><line class="ga" x1="79.3" y1="44.5" x2="47.6" y2="121.5" marker-end="url(#m6a)"/><line class="ga" x1="111.4" y1="44.1" x2="155.2" y2="122.5" marker-end="url(#m6a)"/><line class="ga" x1="231" y1="43.8" x2="176.3" y2="123.5" marker-end="url(#m6a)"/><line class="ga" x1="140.6" y1="247.2" x2="160.6" y2="159.5" marker-end="url(#m6a)"/><line class="ga" x1="165" y1="247" x2="165" y2="160" marker-end="url(#m6a)"/><line class="gq" x1="48.3" y1="124" x2="82" y2="59" marker-end="url(#m6q)"/><line class="gq" x1="281.7" y1="124" x2="248" y2="59" marker-end="url(#m6q)"/></g><g class="gr"><rect x="54" y="12" width="82" height="44" rx="4"/><text class="gr-l" x="131" y="23">R1</text><circle class="gr-dot" cx="82" cy="38" r="6.5"/><circle class="gr-dot" cx="108" cy="38" r="6.5"/></g><g class="gr"><rect x="203" y="12" width="64" height="44" rx="4"/><text class="gr-l" x="262" y="23">R2</text><circle class="gr-dot" cx="235" cy="38" r="6.5"/></g><g class="gr"><rect x="111" y="228" width="108" height="44" rx="4"/><text class="gr-l" x="214" y="239">R3</text><circle class="gr-dot" cx="139" cy="254" r="6.5"/><circle class="gr-dot" cx="165" cy="254" r="6.5"/><circle class="gr-dot" cx="191" cy="254" r="6.5"/></g><g class="gn gproc"><circle cx="40" cy="140" r="17"/><text x="40" y="144.5">P1</text></g><g class="gn gproc"><circle cx="165" cy="140" r="17"/><text x="165" y="144.5">P2</text></g><g class="gn gproc"><circle cx="290" cy="140" r="17"/><text x="290" y="144.5">P3</text></g></svg><p class="cap">d.</p></div>
+        </div>
+        <div class="g-legend"><span><i></i>risorsa assegnata</span><span><i class="q"></i>richiesta pendente</span></div>
+      </section>
+
+      <!-- =============================================================== -->
+      <h2>3 · I thread o «processi leggeri»</h2>
+
+      <h3>Perché servono i thread</h3>
+      <p>
+        Le applicazioni che lavorano «in parallelo» sono diversissime: videogiochi, social network,
+        controllo di processo, server Internet. In alcune le attività parallele sono quasi indipendenti,
+        con poche interazioni e piccole aree di memoria in comune; in altre devono collaborare fittamente
+        e condividere molte risorse. Al progettista servono quindi strumenti diversi.
+      </p>
+      <p>
+        I processi sono entità <em>autonome</em>: vanno bene per attività autonome con poche risorse
+        condivise, ma non per applicazioni <strong>fortemente cooperanti</strong>. Per queste è stata
+        definita un'entità nuova, il <strong>thread</strong>, pensata per svolgere «delle attività» più
+        che «un compito completo».
+      </p>
+
+      <h3>Processi pesanti</h3>
+      <p>
+        I processi visti finora si chiamano anche <strong>processi pesanti</strong>, per distinguerli dai
+        thread, detti <strong>processi leggeri</strong>. Gli aggettivi si riferiscono al lavoro che il
+        sistema operativo deve fare per gestirli in un sistema multiprogrammato.
+      </p>
+      <p>Un processo è l'insieme della sua immagine e delle risorse che sta usando:</p>
+      <ul>
+        <li>l'<strong>immagine</strong> è formata da Process ID, program counter, stato dei registri, stack, codice, dati…;</li>
+        <li>le <strong>risorse</strong> sono i file aperti, i processi figli, i dispositivi di I/O…</li>
+      </ul>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Spazio di indirizzamento</b>
+          È l'insieme dell'immagine di un processo e delle risorse che possiede. Ogni processo ha il
+          <strong>proprio</strong> spazio di indirizzamento: due processi non condividono nessuna area di
+          memoria — nemmeno un figlio condivide le variabili dichiarate dal padre che lo ha generato.
+        </p>
+      </div>
+
+      <p>
+        Quando un processo si sospende, il cambio di contesto è un'operazione complessa: bisogna salvare
+        il contesto di chi esce e ripristinare quello di chi entra. È tempo di CPU speso in operazioni
+        «non produttive», che si chiama <strong>overhead</strong>: il costo di gestione del multitasking.
+        Il processo è «pesante» proprio perché passare da pronto a esecuzione richiede elaborazioni
+        pesanti; ogni sistema operativo cerca di ridurre l'overhead migliorando gli algoritmi di scheduling.
+      </p>
+
+      <h3>Processi leggeri e multithreading</h3>
+      <p>Un processo si può vedere anche come l'unione di due componenti, che il sistema operativo gestisce in modo indipendente:</p>
+      <ol>
+        <li>l'<strong>esecuzione del codice</strong>, cioè il programma che evolve condividendo la CPU con gli altri;</li>
+        <li>le <strong>risorse</strong> che usa, cioè quelle del suo spazio di indirizzamento.</li>
+      </ol>
+      <p>Da questa osservazione nascono i thread:</p>
+      <ul>
+        <li>la parte del processo a cui viene assegnata la CPU è il <strong>processo leggero</strong> o <strong>thread</strong> (<em>Light Weight Process</em>, LWP);</li>
+        <li>la parte che possiede le risorse è il <strong>processo pesante</strong> o <strong>task</strong>.</li>
+      </ul>
+      <p>
+        In pratica un thread è un «segmento di codice», di solito una funzione, eseguito in modo sequenziale
+        dentro un processo pesante. Tutti i thread di un processo ne condividono le risorse, stanno nello
+        stesso spazio di indirizzamento e hanno accesso a tutti i suoi dati.
+      </p>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Thread e multithreading</b>
+          Un <strong>thread</strong> è un flusso di controllo che può essere attivato in parallelo ad altri
+          thread nell'ambito di uno stesso processo, e quindi nell'esecuzione dello stesso programma. Con
+          <strong>multithreading</strong> si indica la presenza di più flussi di esecuzione dentro un
+          processo pesante, che hanno il vantaggio di condividere lo spazio di indirizzamento — e quindi
+          strutture dati e variabili.
+        </p>
+      </div>
+
+      <h3>Il Thread Control Block</h3>
+      <p>
+        Per evolvere in parallelo agli altri thread e processi che si contendono la CPU, ogni thread ha
+        alcuni elementi suoi, raccolti — come per i processi — in un descrittore: il <strong>TCB</strong>
+        (<em>Thread Control Block</em>). Contiene:
+      </p>
+      <ul>
+        <li>un identificatore di thread (ID);</li>
+        <li>un program counter;</li>
+        <li>un insieme di registri;</li>
+        <li>uno stato di esecuzione (running, ready, blocked);</li>
+        <li>un contesto, salvato quando il thread non è in esecuzione;</li>
+        <li>uno stack di esecuzione;</li>
+        <li>uno spazio di memoria privato per le variabili «locali»;</li>
+        <li>un puntatore al PCB del processo contenitore.</li>
+      </ul>
+
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">⚠️</span>
+        <p>
+          <b>Il codice non è del thread</b>
+          I thread <strong>non</strong> hanno una loro area con il codice del programma: condividono quella
+          del processo che li genera, così come ne condividono l'area dati. Il TCB somiglia al PCB e
+          contiene registri, stack, variabili locali e stato: i dati «globali» del processo più il TCB
+          «locale» rappresentano lo stato di esecuzione del singolo thread.
+        </p>
+      </div>
+
+      <figure>
+        <div class="demo">
+          <div class="demo-head">Tre thread in esecuzione dentro un processo</div>
+          <div class="demo-stage">
+            <svg class="hand-svg" viewBox="0 0 520 260" style="max-width:560px" role="img"
+                 aria-label="Un processo contiene PCB, codice, dati e file condivisi; tre thread, ciascuno con il proprio TCB e il proprio stack, eseguono il codice del processo.">
+              <rect class="frame" x="6" y="6" width="508" height="248" rx="14"/>
+              <text class="soft" x="40" y="24">Processo</text>
+              <rect class="box-soft" x="30" y="36" width="100" height="34" rx="6"/><text x="80" y="57">PCB</text>
+              <rect class="box-soft" x="150" y="36" width="100" height="34" rx="6"/><text x="200" y="57">codice</text>
+              <rect class="box-soft" x="270" y="36" width="100" height="34" rx="6"/><text x="320" y="57">dati</text>
+              <rect class="box-soft" x="390" y="36" width="100" height="34" rx="6"/><text x="440" y="57">file</text>
+              <text class="soft" x="260" y="92">condivisi da tutti i thread</text>
+              <g>
+                <rect class="box" x="45" y="104" width="110" height="30" rx="6"/><text x="100" y="123">TCB</text>
+                <rect class="box" x="45" y="140" width="110" height="30" rx="6"/><text x="100" y="159">stack</text>
+                <path class="wave" d="M100 178 q 9 7 0 14 q -9 7 0 14 q 9 7 0 14 q -9 7 0 14"/>
+                <text class="soft" x="100" y="248">thread in esecuzione</text>
+              </g>
+              <g>
+                <rect class="box" x="205" y="104" width="110" height="30" rx="6"/><text x="260" y="123">TCB</text>
+                <rect class="box" x="205" y="140" width="110" height="30" rx="6"/><text x="260" y="159">stack</text>
+                <path class="wave" d="M260 178 q 9 7 0 14 q -9 7 0 14 q 9 7 0 14 q -9 7 0 14"/>
+                <text class="soft" x="260" y="248">thread in esecuzione</text>
+              </g>
+              <g>
+                <rect class="box" x="365" y="104" width="110" height="30" rx="6"/><text x="420" y="123">TCB</text>
+                <rect class="box" x="365" y="140" width="110" height="30" rx="6"/><text x="420" y="159">stack</text>
+                <path class="wave" d="M420 178 q 9 7 0 14 q -9 7 0 14 q 9 7 0 14 q -9 7 0 14"/>
+                <text class="soft" x="420" y="248">thread in esecuzione</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <figcaption>
+          Ogni thread ha il suo TCB e il suo stack; PCB, codice, dati e file aperti appartengono al processo
+          e sono condivisi.
+        </figcaption>
+      </figure>
+
+      <p>
+        Usare i thread permette di sfruttare meglio le architetture multiprocessore e di comunicare e
+        scambiare informazioni in modo immediato, proprio perché la memoria è già in comune.
+      </p>
+
+      <h3>Routine rientranti e thread safety</h3>
+      <p>
+        I thread di un programma interagiscono con il sistema operativo tramite system call che usano dati
+        e tabelle di sistema dedicate al processo. Queste routine di libreria devono essere
+        <strong>rientranti</strong>: progettate in modo da poter essere usate da più thread
+        contemporaneamente senza perdere dati.
+      </p>
+      <figure>
+        <div class="demo">
+          <div class="demo-head">Tre thread chiamano la stessa funzione subA</div>
+          <div class="demo-stage">
+            <svg class="hand-svg" viewBox="0 0 520 190" style="max-width:560px" role="img"
+                 aria-label="Thread 1, 2 e 3 chiamano subA, che modifica sempre la stessa locazione 0x4450A della memoria globale.">
+              <defs><marker id="sa" markerWidth="8" markerHeight="8" refX="7" refY="3.2" orient="auto"><path class="mk-p" d="M0 0l7 3.2L0 6.4z"/></marker></defs>
+              <g>
+                <rect class="box" x="8" y="14" width="110" height="40" rx="6"/><text x="63" y="31">Thread 1</text><text class="mono soft" x="63" y="46">call subA</text>
+                <rect class="box" x="8" y="74" width="110" height="40" rx="6"/><text x="63" y="91">Thread 2</text><text class="mono soft" x="63" y="106">call subA</text>
+                <rect class="box" x="8" y="134" width="110" height="40" rx="6"/><text x="63" y="151">Thread 3</text><text class="mono soft" x="63" y="166">call subA</text>
+              </g>
+              <g>
+                <rect class="box-soft" x="150" y="14" width="190" height="40" rx="6"/><text class="mono" x="245" y="31">subA</text><text class="mono soft" x="245" y="46">modify(memloc 0x4450A)</text>
+                <rect class="box-soft" x="150" y="74" width="190" height="40" rx="6"/><text class="mono" x="245" y="91">subA</text><text class="mono soft" x="245" y="106">modify(memloc 0x4450A)</text>
+                <rect class="box-soft" x="150" y="134" width="190" height="40" rx="6"/><text class="mono" x="245" y="151">subA</text><text class="mono soft" x="245" y="166">modify(memloc 0x4450A)</text>
+              </g>
+              <g class="ln" marker-end="url(#sa)">
+                <line x1="118" y1="34" x2="146" y2="34"/><line x1="118" y1="94" x2="146" y2="94"/><line x1="118" y1="154" x2="146" y2="154"/>
+                <line x1="340" y1="34" x2="404" y2="110"/><line x1="340" y1="94" x2="404" y2="114"/><line x1="340" y1="154" x2="404" y2="118"/>
+              </g>
+              <rect class="frame" x="408" y="14" width="106" height="160" rx="6"/>
+              <text x="461" y="32">Global Memory</text>
+              <text class="mono soft" x="461" y="58">memloc 0x00000</text>
+              <text class="mono soft" x="461" y="80">…</text>
+              <rect class="hl" x="414" y="100" width="94" height="26" rx="4"/>
+              <text class="mono" x="461" y="117">memloc 0x4450A</text>
+              <text class="mono soft" x="461" y="150">…</text>
+            </svg>
+          </div>
+        </div>
+        <figcaption>
+          La funzione <code>subA</code> scrive il suo risultato in una variabile del processo e restituisce al
+          chiamante un puntatore a quella variabile: se tre thread la eseguono insieme, scrivono tutti nella
+          stessa locazione.
+        </figcaption>
+      </figure>
+      <p>
+        Non tutto il codice si presta a essere eseguito da più thread: programmi e funzioni devono avere la
+        proprietà di <strong>thread safety</strong>.
+      </p>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">🛡️</span>
+        <p>
+          <b>Thread safety</b>
+          Un programma o un segmento di codice è <strong>thread safe</strong> se garantisce che nessun
+          thread possa accedere a dati in uno stato <em>inconsistente</em>: anche con più esecuzioni
+          contemporanee, nessun thread può accedere ai dati mentre questi vengono modificati o aggiornati.
+        </p>
+      </div>
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p>
+          <b>Consistenza</b>
+          È una proprietà dei dati e delle variabili: richiede che ogni transazione agisca su di essi in
+          modo corretto.
+        </p>
+      </div>
+
+      <h3>Processi e thread a confronto</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>Processi</th><th>Thread</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Creazione / distruzione</strong></td><td>Richiedono allocazione, copia e deallocazione di grandi quantità di memoria.</td><td>Richiedono solo la creazione di uno stack per il thread.</td></tr>
+            <tr><td><strong>Errore</strong></td><td>Non possono danneggiare altri processi.</td><td>Possono danneggiare altri thread e l'intero processo cui appartengono.</td></tr>
+            <tr><td><strong>Codice</strong></td><td>Un processo può modificare il proprio codice cambiando eseguibile.</td><td>Il codice di un thread è fissato e presente nella sezione text del processo cui appartiene.</td></tr>
+            <tr><td><strong>Condivisione</strong></td><td>È onerosa e deve essere implementata dal programmatore.</td><td>È garantita automaticamente: tutti i thread condividono la memoria del processo.</td></tr>
+            <tr><td><strong>Mutua esclusione</strong></td><td>È garantita automaticamente dall'isolamento dei processi.</td><td>Deve realizzarla il programmatore, con semafori, mutex…</td></tr>
+            <tr><td><strong>Prestazioni</strong></td><td>Limitate dall'overhead di gestione.</td><td>Elevate.</td></tr>
+            <tr><td><strong>Concorrenza</strong></td><td>Limitata dalla difficoltà di comunicazione.</td><td>Elevata.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Thread User-Level e Kernel-Level</h3>
+      <p>
+        Un sistema multithreading si può realizzare in due modi, a seconda che il kernel sappia o no che i
+        thread esistono: con chiamate al kernel (<strong>Kernel-Level</strong>) oppure via software, con
+        procedure e librerie (<strong>User-Level</strong>).
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>User-Level</th><th>Kernel-Level</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Come funziona</strong></td><td>Una libreria (<em>thread package</em>) offre creazione, terminazione, sincronizzazione e scheduling dei thread; il nucleo ne ignora la presenza e gestisce solo i processi.</td><td>I thread sono gestiti dal kernel con chiamate di sistema, come gli altri processi: li schedula, li sospende, li risveglia e assegna loro le risorse.</td></tr>
+            <tr><td><strong>Vantaggi</strong></td><td>Switching molto veloce (niente chiamate al kernel); grande flessibilità e scalabilità dello scheduling; alta portabilità, perché funzionano su qualunque sistema operativo.</td><td>Se un thread si sospende può evolvere un altro thread dello stesso processo; sfruttano al massimo il parallelismo fisico dei multiprocessori; il kernel stesso può essere multithread.</td></tr>
+            <tr><td><strong>Svantaggi</strong></td><td>Se un thread fa una system call (per esempio per l'I/O) sospende tutto il processo, e quindi anche gli altri suoi thread; i thread di uno stesso processo non possono sfruttare più processori.</td><td>Efficienza minore: il cambio di contesto richiede tempo al kernel e lo scheduling è più complesso, perché deve gestire insieme processi e thread. Lo usano, per esempio, Linux e Windows.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Thread POSIX</h3>
+      <p>
+        Il modello ANSI/IEEE per i thread è definito dallo standard <strong>POSIX</strong> (<em>Portable
+        Operating System Interface for Computing Environments</em>), un insieme di direttive per le
+        interfacce applicative (API) dei sistemi operativi: un programma che usa solo le API POSIX può
+        essere portato su tutti i sistemi che le implementano. I thread POSIX si chiamano
+        <strong>Pthread</strong>: per usarli basta includere la libreria <code>&lt;pthread.h&gt;</code>, che
+        definisce il tipo <code>pthread_t</code> con cui si dichiarano i thread creati all'interno di un
+        processo.
+      </p>
+
+      <h3>Gli stati di un thread</h3>
+      <p>
+        Come i processi, anche i thread attraversano diversi stati. La loro vita è <em>legata</em> a quella
+        del processo che li genera — se il processo termina, terminano anche tutti i suoi thread — ma è
+        anche «indipendente»: il thread evolve per conto suo, che il processo sia in esecuzione o in attesa.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Stato</th><th>Quando</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Idle</strong></td><td>Prima di essere avviato.</td></tr>
+            <tr><td><strong>Ready</strong></td><td>Pronto per l'esecuzione, ma in attesa della CPU.</td></tr>
+            <tr><td><strong>Running</strong></td><td>In esecuzione.</td></tr>
+            <tr><td><strong>Blocked</strong></td><td>In attesa di completare l'I/O.</td></tr>
+            <tr><td><strong>Waiting</strong></td><td>In attesa di un evento.</td></tr>
+            <tr><td><strong>Sleeping</strong></td><td>Sospeso per un certo periodo.</td></tr>
+            <tr><td><strong>Dead</strong></td><td>Ha terminato le sue istruzioni.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>A che cosa servono i thread</h3>
+      <p>
+        Uno degli usi principali è organizzare un lavoro in attività in <strong>foreground</strong> e in
+        <strong>background</strong>: mentre un thread gestisce l'I/O con l'utente, altri eseguono calcoli
+        in sottofondo. Succede nei fogli elettronici (il ricalcolo automatico), nei word processor (la
+        reimpaginazione e il controllo ortografico mentre scrivi), nel Web (le ricerche nei motori o nei
+        database).
+      </p>
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">⏱️</span>
+        <p>
+          <b>Attività asincrone</b>
+          Un altro uso importante dei thread è l'esecuzione di attività asincrone, come la
+          <em>garbage collection</em> nella gestione della RAM o i salvataggi automatici dei dati (backup
+          programmati).
+        </p>
+      </div>
+
+      <h3>Esercizi del capitolo 3</h3>
+
+      <p class="quiz-label">Mappa concettuale</p>
+      <div class="cmap">
+        <span class="cm-node root">Thread</span>
+        <ul>
+          <li><span class="cm-rel">anche detti</span><span class="cm-node">Processi leggeri</span> <span class="cm-rel">acronimo</span><span class="cm-node">LWP</span></li>
+          <li><span class="cm-rel">ha due componenti</span><span class="cm-node">Esecuzione del codice</span> <span class="cm-node">Risorse utilizzate</span></li>
+          <li><span class="cm-rel">descritto dal</span><span class="cm-node">Thread Control Block · TCB</span></li>
+          <li><span class="cm-node">Stati di un thread</span></li>
+          <li><span class="cm-rel">per realizzare il</span><span class="cm-node">Multithreading</span> <span class="cm-rel">→</span><span class="cm-node">User-level</span> <span class="cm-node">Kernel-level</span></li>
+        </ul>
+      </div>
+
+      <p class="quiz-label">Ora prova tu a rispondere</p>
+      <ol>
+        <li>Che cos'è un processo leggero?</li>
+        <li>Che cosa si intende per multithreading?</li>
+        <li>Da che cosa è costituito il Thread Control Block?</li>
+        <li>Che cosa vuol dire che un thread è safe?</li>
+        <li>Quali sono vantaggi e svantaggi del multithreading User-Level?</li>
+        <li>Quali sono vantaggi e svantaggi del multithreading Kernel-Level?</li>
+        <li>Dove possono essere utilizzati i thread POSIX?</li>
+        <li>Quando un thread è Idle?</li>
+        <li>Quando un thread passa nello stato di Blocked?</li>
+      </ol>
+
+      <p class="quiz-label">Scelta multipla</p>
+      <ol class="mc">
+        <li>Il processo può essere visto come l'insieme: <em>(2 risposte esatte)</em>
+          <ol><li>della sua immagine.</li><li>del suo stato.</li><li>delle risorse che sta utilizzando.</li><li>del valore dei suoi registri.</li></ol></li>
+        <li>Quale tra le seguenti affermazioni relative ai thread definiti all'interno di un processo è falsa?
+          <ol><li>Ne condividono le risorse.</li><li>Ne condividono i registri.</li><li>Risiedono nello stesso spazio di indirizzamento.</li><li>Hanno accesso a tutti i suoi dati.</li></ol></li>
+        <li>Ogni thread ha un suo: <em>(Indica la risposta errata)</em>
+          <ol><li>identificatore di thread.</li><li>program counter.</li><li>insieme di registri.</li><li>stato di esecuzione.</li><li>segmento di codice.</li><li>stack di esecuzione.</li><li>spazio di memoria privato per le variabili locali.</li></ol></li>
+        <li>Gli ambienti operativi hanno due modalità per realizzare un sistema multithreading, quali? <em>(2 risposte esatte)</em>
+          <ol><li>Kernel-Level.</li><li>Thread-Level.</li><li>System-Level.</li><li>User-Level.</li></ol></li>
+      </ol>
+
+      <p class="quiz-label">Vero o falso</p>
+      <div class="table-wrap">
+        <table class="vf">
+          <thead><tr><th>#</th><th>Affermazione</th><th>V&nbsp;/&nbsp;F</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>I processi si prestano alla scrittura di applicazioni fortemente cooperanti.</td><td>V F</td></tr>
+            <tr><td>2</td><td>Due processi non condividono nessuna area di memoria.</td><td>V F</td></tr>
+            <tr><td>3</td><td>Due processi condividono le variabili dei loro antenati.</td><td>V F</td></tr>
+            <tr><td>4</td><td>Con overhead si intende il tempo sprecato per le operazioni di context switch nel multitasking.</td><td>V F</td></tr>
+            <tr><td>5</td><td>Ogni thread viene eseguito in parallelo agli altri mandati in esecuzione dallo stesso processo.</td><td>V F</td></tr>
+            <tr><td>6</td><td>Nei thread le operazioni di context switch sono più semplici e veloci.</td><td>V F</td></tr>
+            <tr><td>7</td><td>L'esecuzione dei thread richiede che le routine di libreria siano rientranti.</td><td>V F</td></tr>
+            <tr><td>8</td><td>Un programma ha la proprietà di thread safety se è corretto anche nel caso di esecuzioni multiple da parte di più thread.</td><td>V F</td></tr>
+            <tr><td>9</td><td>I thread a livello utente sono anche chiamati User-Level perché vengono implementati grazie alle librerie del linguaggio utente.</td><td>V F</td></tr>
+            <tr><td>10</td><td>I thread Kernel-Level sono più efficienti dei thread User-Level.</td><td>V F</td></tr>
+            <tr><td>11</td><td>I thread Kernel-Level possono meglio sfruttare i multiprocessori rispetto agli User-Level.</td><td>V F</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="quiz-label">Esercizi</p>
+      <section class="ex">
+        <p class="ex-t"><span class="ex-n">Esercizio 1</span>Gli stati di un thread</p>
+        <p>Elenca gli stati in cui può trovarsi un thread e, per ciascuno, scrivi in una riga quando il thread si trova in quello stato.</p>
+        <div class="blank-row"><div class="blank">Stato</div><div class="blank">Quando</div><div class="blank">Stato</div><div class="blank">Quando</div><div class="blank">Stato</div><div class="blank">Quando</div><div class="blank">Stato</div><div class="blank">Quando</div><div class="blank">Stato</div><div class="blank">Quando</div><div class="blank">Stato</div><div class="blank">Quando</div><div class="blank">Stato</div><div class="blank">Quando</div></div>
+      </section>
+
+      <!-- =============================================================== -->
       <h2>Da ricordare</h2>
       <ul>
-        <li>Un <strong>programma</strong> è passivo (un file); un <strong>processo</strong> è un programma <em>in evoluzione</em>, con codice, dati, program counter, registri e stack.</li>
-        <li>In memoria: <strong>parte statica</strong> (codice + dati globali) e <strong>parte dinamica</strong> (stack + heap).</li>
-        <li>La <strong>multiprogrammazione</strong> tiene più programmi in memoria e alterna i processi sulla CPU sfruttando le loro fasi di attesa; obiettivo: alzare il <strong>throughput</strong>.</li>
-        <li>I processi possono essere <strong>indipendenti</strong>, <strong>cooperanti</strong> (devono sincronizzarsi) o <strong>in competizione</strong> per le risorse.</li>
-        <li>I cinque stati: <strong>nuovo, pronto, in esecuzione, attesa, finito</strong>. Nuovo e finito una sola volta; gli altri tre si ripetono.</li>
-        <li>Da <em>sospeso</em> si passa sempre per <em>pronto</em> (la RL), mai direttamente in esecuzione.</li>
-        <li>L'<strong>interrupt software</strong> gestisce il fine time-slice; l'<strong>interrupt hardware</strong> (I/O) prevale e usa l'<em>interrupt vector</em>. Entrambi comportano un <strong>context switch</strong>.</li>
-        <li><code>fork()</code> clona il padre: restituisce il PID del figlio al padre e <code>0</code> al figlio. <code>exit()</code> salva l'exit status; <code>wait()</code> lo recupera. Figlio terminato ma non «raccolto» = <strong>zombie</strong>.</li>
-        <li>Il <strong>PCB</strong> conserva PID, stato, contesto della CPU, info di scheduling, memoria, I/O e accounting; tutti i PCB stanno nella <strong>Process Table</strong>.</li>
+        <li>I cinque stati: <strong>nuovo, esecuzione, attesa, pronto, finito</strong>. Nuovo e finito una sola volta; gli altri tre si ripetono. Da <em>attesa</em> si torna sempre in <em>pronto</em> (RL), mai direttamente in esecuzione.</li>
+        <li>Dall'esecuzione si esce per tre motivi: <strong>terminazione</strong>, <strong>fine del quanto</strong> (torna in RL), <strong>risorsa non disponibile</strong> (va in WL). Ogni cambio comporta un <strong>context switch</strong>.</li>
+        <li><code>fork()</code> clona il padre e restituisce il PID del figlio al padre e <code>0</code> al figlio; con <code>wait()</code> il padre aspetta il figlio. Figlio terminato prima della <code>wait()</code> = <strong>zombie</strong>.</li>
+        <li>Il <strong>PCB</strong> contiene PID, stato, program counter, registri, scheduling, memoria, I/O e accounting; PC e registri sono il <strong>contesto</strong>. Tutti i PCB stanno nella <strong>Process Table</strong>.</li>
+        <li>Risorse: <strong>classi</strong> di <strong>istanze</strong>, con una <strong>molteplicità</strong>. <strong>Seriali</strong> / non seriali; <strong>prerilasciabili</strong> (CPU, memoria) / non prerilasciabili (stampante). La richiesta precede sempre l'assegnazione.</li>
+        <li>Grafo di Holt: orientato e bipartito; risorsa → processo = <strong>assegnata</strong>, processo → risorsa = <strong>richiesta pendente</strong>. È <strong>riducibile</strong> se c'è un processo con soli archi entranti.</li>
+        <li>Il <strong>thread</strong> è un flusso di controllo dentro un processo: ha il suo <strong>TCB</strong> e il suo stack, ma condivide codice, dati e risorse del processo. Context switch leggero, ma la mutua esclusione tocca al programmatore.</li>
+        <li><strong>User-Level</strong>: veloci e portabili, ma una system call blocca tutto il processo. <strong>Kernel-Level</strong>: sfruttano i multiprocessori, ma con più overhead.</li>
       </ul>
 
       <nav class="doc-nav" aria-label="Navigazione tra le dispense">
@@ -600,9 +1434,9 @@ pid <span class="tok-fn">wait</span>(<span class="tok-key">int</span> *status); 
           <span class="dir">Indietro</span>
           <span class="ttl">Esercitazione di ripasso</span>
         </a>
-        <a class="next" href="index.html">
+        <a class="next" href="concorrenza.html">
           <span class="dir">Avanti</span>
-          <span class="ttl">Tutti gli argomenti del quarto anno</span>
+          <span class="ttl">L'elaborazione concorrente</span>
         </a>
       </nav>
 
@@ -775,6 +1609,40 @@ pid <span class="tok-fn">wait</span>(<span class="tok-key">int</span> *status); 
   $('#lcSpeed').addEventListener('input', function () { if (timer) { stop(); play(); } });
 
   reset();
+})();
+
+/* ==========================================================================
+   Riduzione del grafo di Holt — due esempi, un passo alla volta
+   ========================================================================== */
+(function () {
+  'use strict';
+  var demo = document.getElementById('redDemo');
+  if (!demo) return;
+  var panes = Array.prototype.slice.call(demo.querySelectorAll('.step-pane'));
+  var ex = '1', step = 0;
+
+  function steps() {
+    return panes.filter(function (p) { return p.getAttribute('data-ex') === ex; });
+  }
+
+  function show() {
+    var list = steps();
+    panes.forEach(function (p) { p.hidden = true; });
+    list[step].hidden = false;
+    document.getElementById('redText').textContent = list[step].getAttribute('data-text');
+    document.getElementById('redCount').textContent = 'passo ' + (step + 1) + ' / ' + list.length;
+    document.getElementById('redPrev').disabled = step === 0;
+    document.getElementById('redNext').disabled = step === list.length - 1;
+    document.getElementById('redEx1').setAttribute('aria-pressed', ex === '1');
+    document.getElementById('redEx2').setAttribute('aria-pressed', ex === '2');
+  }
+
+  document.getElementById('redEx1').addEventListener('click', function () { ex = '1'; step = 0; show(); });
+  document.getElementById('redEx2').addEventListener('click', function () { ex = '2'; step = 0; show(); });
+  document.getElementById('redPrev').addEventListener('click', function () { if (step > 0) { step--; show(); } });
+  document.getElementById('redNext').addEventListener('click', function () { if (step < steps().length - 1) { step++; show(); } });
+
+  show();
 })();
 </script>
 </body>
