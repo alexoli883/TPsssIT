@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark" data-section="biennio">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La codifica dell'informazione · Biennio · TPSsssIT</title>
+<meta name="description" content="Come il computer trasforma tutto in binario: bit e byte, immagini e pixel, colori RGB e trasparenza, testo con ASCII e Unicode, audio e campionamento, video e FPS, compressione.">
+<meta name="theme-color" content="#1A0F1F">
+<link rel="icon" href="../assets/img/favicon-biennio.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script src="../assets/js/theme.js"></script>
+<style>
+  /* --- stili locali: riquadri di calcolo, figure e demo interattive --- */
+  .prose { --rosso: #FF6B6B; }
+  [data-theme="light"] .prose { --rosso: #C62828; }
+  .somma {
+    margin-top: .8rem; padding: .7rem 1rem;
+    border-radius: var(--r); border: 1px dashed var(--border-strong);
+    font-family: var(--font-mono); font-size: .95rem; color: var(--text);
+  }
+  .bit { font-family: var(--font-mono); letter-spacing: .04em; }
+
+  /* figure a due colonne */
+  .fig-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.2rem; }
+  @media (max-width: 620px) { .fig-2 { grid-template-columns: minmax(0, 1fr); } }
+  .fig-2 figure { margin: 0; }
+  .fig-2 svg { width: 100%; height: auto; border-radius: var(--r); border: 1px solid var(--border); }
+  .fig-2 figcaption { margin-top: .5rem; font-size: .88rem; color: var(--muted); text-align: center; }
+
+  /* controlli delle demo */
+  .demo input[type="range"] { width: 100%; max-width: none; }
+  .demo label { font-size: .88rem; color: var(--muted); }
+  .demo input[type="number"], .demo input[type="text"], .demo select {
+    padding: .45rem .65rem; border-radius: var(--r-sm);
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    font-family: var(--font-mono); font-size: .95rem;
+  }
+  .demo-controls { flex-wrap: wrap; gap: .4rem; }
+
+  /* mixer RGB */
+  .rgb-stage { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+  @media (max-width: 680px) { .rgb-stage { grid-template-columns: minmax(0, 1fr); } }
+  .rgb-row { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) 2.6rem; gap: .2rem .7rem; align-items: center; margin-top: .6rem; }
+  .rgb-row:first-child { margin-top: 0; }
+  .rgb-row > b { font-family: var(--font-mono); font-size: 1.1rem; }
+  .rgb-row output { font-family: var(--font-mono); font-weight: 700; color: var(--text); text-align: right; }
+  .prose .rgb-row code { grid-column: 2 / 4; font-size: .8rem; color: var(--muted); background: none; padding: 0; letter-spacing: .06em; }
+  /* ogni canale ha la sua barra: dal nero (0) al colore pieno (255) */
+  .rgb-row input[type="range"] { height: 10px; border: 1px solid var(--border); }
+  .rgb-row.r input { background: linear-gradient(90deg, #000, #F00); }
+  .rgb-row.g input { background: linear-gradient(90deg, #000, #0F0); }
+  .rgb-row.b input { background: linear-gradient(90deg, #000, #00F); }
+  .rgb-row.a input { background: linear-gradient(90deg, transparent, var(--text)), repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 10px 10px; }
+  .rgb-row input::-webkit-slider-thumb { background: #fff; border: 2px solid #1A0F1F; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .rgb-row input::-moz-range-thumb { background: #fff; border: 2px solid #1A0F1F; }
+  .rgb-row.r > b { color: #FF4D4D; }
+  .rgb-row.g > b { color: #2ECC71; }
+  .rgb-row.b > b { color: #4D8DFF; }
+  .swatch {
+    height: 150px; border-radius: var(--r-lg);
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+    transition: background-color .08s linear;
+  }
+  .rgb-out p { margin-top: .7rem; text-align: center; font-size: .95rem; }
+  .rgb-msg { min-height: 2.6em; font-size: .9rem !important; color: var(--text-soft); }
+
+  /* trasparenza */
+  .alpha-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+  @media (max-width: 680px) { .alpha-stage { grid-template-columns: minmax(0, 1fr); } }
+  .checker {
+    position: relative; height: 160px; border-radius: var(--r-lg); overflow: hidden;
+    border: 1px solid var(--border);
+    background: repeating-conic-gradient(#cfcfcf 0 25%, #ffffff 0 50%) 0 0 / 24px 24px;
+  }
+  .checker .scritta {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; color: #1A0F1F;
+  }
+  .checker .velo { position: absolute; inset: 18px 30px; border-radius: 14px; }
+
+  /* pixel ingranditi */
+  .pix-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+  @media (max-width: 680px) { .pix-stage { grid-template-columns: minmax(0, 1fr); } }
+  .pixel-grid {
+    display: grid; grid-template-columns: repeat(12, 22px); gap: 1px;
+    padding: 1px; background: var(--border); border-radius: 4px; width: max-content;
+    cursor: crosshair;
+  }
+  .pixel-grid.no-grid { gap: 0; padding: 0; }
+  .pixel-grid span { width: 22px; height: 22px; display: block; }
+  .pixel-grid span.sel { outline: 3px solid var(--gold); outline-offset: -1px; position: relative; z-index: 1; }
+  .pix-info > * + * { margin-top: .7rem; }
+  .pix-real { display: flex; gap: 1.2rem; align-items: flex-end; font-size: .82rem; color: var(--muted); }
+  .pix-real canvas { image-rendering: pixelated; display: block; margin-bottom: .3rem; }
+  .pix-lettura { font-family: var(--font-mono); font-size: .9rem; color: var(--text); min-height: 4.5em; }
+
+  /* tabelle prodotte dalle demo */
+  .enc-table td:first-child { font-size: 1.3rem; text-align: center; }
+  .enc-table td { font-family: var(--font-mono); vertical-align: middle; }
+  .enc-table td:nth-child(3) { white-space: nowrap; }
+  .tot { margin-top: .6rem; font-size: .92rem; color: var(--text-soft); }
+
+  /* canvas */
+  .demo canvas.wide { width: 100%; height: 260px; display: block; border-radius: var(--r); background: var(--bg); border: 1px solid var(--border-soft); }
+  .ctrl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1.4rem; margin-top: 1rem; }
+  @media (max-width: 620px) { .ctrl-grid { grid-template-columns: minmax(0, 1fr); } }
+  .ctrl-grid label { display: grid; gap: .3rem; }
+  .ctrl-grid output { font-family: var(--font-mono); color: var(--text); font-weight: 700; }
+  .fps-btns button.is-on { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+  .calc-form { display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: flex-end; }
+  .calc-form label { display: grid; gap: .3rem; }
+  .calc-form input[type="number"] { width: 8rem; }
+  #calcOut { margin-top: 1rem; }
+</style>
+</head>
+<body class="page">
+
+<div class="read-progress"></div>
+<a class="skip-link" href="#main">Vai al contenuto</a>
+<div class="bg-aura" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="py-body" d="M20 8.2C13 8.2 8.5 10 8.5 13.5S13 17.5 16 17.5 23.5 18.6 23.5 22 19 26.8 12 26.8 5.5 25.5 5.5 25.5"/><ellipse class="py-head" cx="21.5" cy="8" rx="4.2" ry="3.3"/><circle class="py-eye" cx="22.6" cy="6.9" r="1"/><path class="py-tongue" d="M25.6 8.4h2.6l1.4-1.3M28.2 8.4l1.4 1.3"/></svg></span>
+      <span class="brand-text"><b>TPS<span class="hiss" aria-hidden="true"><i>s</i><i>s</i><i>s</i></span>IT</b><span class="section-tag">Biennio</span></span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="index.html" class="is-active">Biennio</a></li>
+      <li><a href="../index.html">Triennio</a></li>
+    </ul>
+    <div class="nav-tools">
+      <button class="theme-toggle" type="button" aria-label="Passa al tema chiaro" aria-pressed="false">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <button class="nav-burger" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="navLinks"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <section class="page-hero" style="padding-bottom:0">
+    <ul class="breadcrumb">
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="index.html">Biennio</a></li>
+      <li aria-current="page">La codifica dell'informazione</li>
+    </ul>
+    <h1>La codifica dell'informazione</h1>
+    <p class="lead">
+      Una foto, un messaggio, una canzone, un video: per il computer sono tutti la stessa cosa,
+      una lunghissima fila di 0 e di 1. Qui scopri come ci si arriva, un tipo di dato alla volta.
+    </p>
+    <div class="stats-row">
+      <span class="stat-pill">Argomento <b>2</b></span>
+      <span class="stat-pill">Lettura <b>30</b> min</span>
+      <span class="stat-pill">Tipo <b>Teoria</b></span>
+    </div>
+  </section>
+
+  <div class="doc-layout">
+
+    <nav class="toc" id="toc" aria-label="Indice della dispensa">
+      <p class="toc-title">In questa dispensa</p>
+    </nav>
+
+    <article class="prose">
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">🔗</span>
+        <p><b>Prima di cominciare</b>Questa dispensa usa quello che hai imparato in <a href="sistemi-di-numerazione.html">«I sistemi di numerazione»</a>: le conversioni tra binario, decimale ed esadecimale. Se hai dubbi, ripassa prima i capitoli 3 e 4.</p>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>1 · Per il computer tutto è binario</h2>
+      <p>
+        Nella dispensa sui sistemi di numerazione abbiamo visto che il computer, dentro, è fatto di
+        milioni di piccoli interruttori che possono stare solo in due stati: <strong>spento = 0</strong>,
+        <strong>acceso = 1</strong>. Per questo il computer conta in binario.
+      </p>
+      <p>
+        Ma il computer non lavora solo con i numeri: ci guardiamo le foto, scriviamo messaggi,
+        ascoltiamo musica, guardiamo video. Come fa, se conosce solo 0 e 1? La risposta è semplice:
+        <strong>tutto quello che gira su un computer deve essere trasformato in numeri</strong>, e i
+        numeri poi vengono scritti in binario. Il binario è l'unica lingua che il computer capisce.
+      </p>
+
+      <div class="callout">
+        <span class="ico" aria-hidden="true">🗝️</span>
+        <p><b>Che cos'è una codifica</b>Una <strong>codifica</strong> è una regola, uguale per tutti, che dice come trasformare un'informazione (una lettera, un colore, un suono) in numeri, e quindi in bit. Chi scrive e chi legge devono usare la <strong>stessa regola</strong>, altrimenti non si capiscono: è come il codice Morse, dove tutti sanno che «· —» vuol dire A.</p>
+      </div>
+
+      <p>Il percorso è sempre lo stesso, qualunque sia il tipo di dato:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Informazione</th><th>Diventa un numero…</th><th>…che si scrive in binario</th></tr></thead>
+          <tbody>
+            <tr><td>la lettera <strong>A</strong></td><td>65 (codice ASCII)</td><td class="bit">01000001</td></tr>
+            <tr><td>il colore <strong>rosso puro</strong></td><td>255, 0, 0 (codice RGB)</td><td class="bit">11111111 00000000 00000000</td></tr>
+            <tr><td>un <strong>istante di suono</strong></td><td>l'altezza dell'onda, per esempio 12</td><td class="bit">0000000000001100</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Nei prossimi capitoli vediamo le regole per ogni tipo di dato. Prima però ci servono due parole: <em>bit</em> e <em>byte</em>.</p>
+
+      <h3>Bit e byte</h3>
+      <p>
+        Il <strong>bit</strong> (da <em>binary digit</em>, cifra binaria) è la cosa più piccola che il
+        computer sa memorizzare: un solo 0 oppure un solo 1. Da solo dice pochissimo: sì o no, acceso
+        o spento. Per questo i bit si raggruppano: <strong>8 bit formano un byte</strong>.
+      </p>
+      <p>
+        Più bit metti insieme, più combinazioni diverse puoi scrivere. Con <strong>n</strong> bit hai
+        <strong>2<sup>n</sup></strong> combinazioni: ogni bit in più <strong>raddoppia</strong> le
+        possibilità.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Bit</th><th>Combinazioni</th><th>Esempi</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>2<sup>1</sup> = 2</td><td class="bit">0 · 1</td></tr>
+            <tr><td>2</td><td>2<sup>2</sup> = 4</td><td class="bit">00 · 01 · 10 · 11</td></tr>
+            <tr><td>3</td><td>2<sup>3</sup> = 8</td><td class="bit">000 · 001 · … · 111</td></tr>
+            <tr><td>8 (1 byte)</td><td>2<sup>8</sup> = 256</td><td>da 0 a 255</td></tr>
+            <tr><td>16</td><td>2<sup>16</sup> = 65 536</td><td>da 0 a 65 535</td></tr>
+            <tr><td>24</td><td>2<sup>24</sup> = 16 777 216</td><td>i colori di uno schermo (lo vediamo tra poco)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">⚠️</span>
+        <p><b>Da 0 a 255, non da 1 a 256</b>Con 8 bit hai 256 combinazioni, ma la prima è 00000000 = 0. Quindi il numero più grande che scrivi con un byte è <strong>255</strong> = 11111111. Questo numero lo incontrerai di continuo.</p>
+      </div>
+
+      <h3>I multipli del byte</h3>
+      <p>I file sono fatti di migliaia, milioni, miliardi di byte. Per non scrivere numeri lunghissimi si usano i multipli:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Unità</th><th>Simbolo</th><th>Quanto vale</th><th>Per farti un'idea</th></tr></thead>
+          <tbody>
+            <tr><td>byte</td><td>B</td><td>8 bit</td><td>una lettera</td></tr>
+            <tr><td>kilobyte</td><td>KB</td><td>1024 byte</td><td>una pagina di testo</td></tr>
+            <tr><td>megabyte</td><td>MB</td><td>1024 KB</td><td>una foto, un minuto di musica</td></tr>
+            <tr><td>gigabyte</td><td>GB</td><td>1024 MB</td><td>un film</td></tr>
+            <tr><td>terabyte</td><td>TB</td><td>1024 GB</td><td>un hard disk</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">🤔</span>
+        <p><b>Perché 1024 e non 1000?</b>Perché 1024 = 2<sup>10</sup>: è una potenza del 2, il numero «tondo» del binario. Attenzione però: chi vende hard disk e chiavette usa spesso 1000 al posto di 1024, ed è per questo che un disco da «1 TB» al computer sembra un po' più piccolo.</p>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>2 · Le immagini</h2>
+      <p>
+        Prendi una foto sul telefono e ingrandiscila tantissimo: a un certo punto vedrai tanti
+        quadratini, ognuno di un solo colore. Sono i <strong>pixel</strong> (da <em>picture element</em>,
+        elemento dell'immagine). Un'immagine digitale è proprio questo: una <strong>griglia di
+        pixel</strong>, come un mosaico fatto di tessere colorate.
+      </p>
+      <p>
+        Di ogni pixel <strong>l'unica informazione che ci interessa è il colore</strong>. La sua
+        posizione non serve scriverla: basta sapere quanti pixel ci sono in ogni riga, e il computer li
+        mette in fila uno dopo l'altro, riga per riga, da sinistra a destra e dall'alto in basso.
+      </p>
+
+      <h3>Prova tu: guarda i pixel da vicino</h3>
+      <p>Qui sotto c'è una piccola immagine di 12 × 11 pixel, ingrandita. A destra la vedi nelle sue dimensioni vere. <strong>Clicca su un pixel</strong> per leggere il suo colore, prima in numeri e poi in binario.</p>
+      <div class="demo" id="pixDemo">
+        <div class="demo-head">Un'immagine vista da vicino</div>
+        <div class="demo-stage pix-stage">
+          <div class="pixel-grid" id="pixGrid" role="img" aria-label="Un cuore rosso disegnato su una griglia di 12 per 11 pixel"></div>
+          <div class="pix-info">
+            <div class="pix-real">
+              <div><canvas id="pixReal1" width="12" height="11" style="width:12px;height:11px"></canvas>dimensione vera</div>
+              <div><canvas id="pixReal3" width="12" height="11" style="width:36px;height:33px"></canvas>ingrandita 3 volte</div>
+            </div>
+            <p class="pix-lettura" id="pixLettura" aria-live="polite">Clicca su un pixel della griglia.</p>
+          </div>
+        </div>
+        <div class="demo-controls">
+          <button class="btn btn-ghost btn-sm" type="button" id="pixGriglia">Nascondi la griglia</button>
+          <span class="spacer"></span>
+          <span class="demo-note">132 pixel × 3 byte = 396 byte</span>
+        </div>
+      </div>
+
+      <h3>La risoluzione</h3>
+      <p>
+        La <strong>risoluzione</strong> è il numero di pixel di un'immagine, scritto come
+        <em>larghezza × altezza</em>. Una foto Full HD è <strong>1920 × 1080</strong>: 1920 pixel in
+        ogni riga, 1080 righe, cioè 1920 × 1080 = <strong>2 073 600 pixel</strong>. Più pixel ci sono,
+        più l'immagine è dettagliata, ma più spazio occupa.
+      </p>
+
+      <h3>Il bianco e nero: 1 bit per pixel</h3>
+      <p>
+        Il caso più semplice è un'immagine in bianco e nero, senza grigi: ogni pixel può essere solo
+        bianco o nero, quindi basta <strong>1 bit</strong>. Per esempio 0 = bianco e 1 = nero. Se vuoi
+        anche i grigi, usi <strong>8 bit</strong> per pixel: 256 sfumature, da 0 (nero) a 255 (bianco).
+      </p>
+
+      <h3>Il modello RGB</h3>
+      <p>
+        Per i colori lo schermo usa un trucco. Ogni pixel dello schermo è fatto da tre lucine
+        piccolissime: una <strong style="color:#FF4D4D">rossa</strong>, una
+        <strong style="color:#2ECC71">verde</strong> e una <strong style="color:#4D8DFF">blu</strong>
+        (in inglese <strong>R</strong>ed, <strong>G</strong>reen, <strong>B</strong>lue: da qui il
+        nome <strong>RGB</strong>). Sono così vicine che il nostro occhio non le distingue e vede un
+        colore solo, che è il loro miscuglio.
+      </p>
+      <p>
+        Ogni lucina si chiama <strong>canale</strong> e ha un'intensità che va da <strong>0</strong>
+        (spenta) a <strong>255</strong> (accesa al massimo). Ti ricordi il numero 255? Vuol dire che ogni
+        canale occupa esattamente <strong>1 byte</strong>. Un pixel RGB quindi occupa
+        <strong>3 byte = 24 bit</strong>, e i colori possibili sono:
+      </p>
+      <p class="somma">256 × 256 × 256 = 2<sup>24</sup> = <strong>16 777 216 colori</strong></p>
+      <p>Molti più di quelli che il nostro occhio riesce a distinguere.</p>
+
+      <h3>Prova tu: il mixer RGB</h3>
+      <p>Muovi i tre cursori e guarda che colore viene fuori. Prova ad <strong>azzerare tutto</strong>, poi a mettere <strong>tutto al massimo</strong>, poi a tenere i tre canali <strong>uguali</strong>.</p>
+      <div class="demo" id="rgbDemo">
+        <div class="demo-head">Il mixer RGB</div>
+        <div class="demo-stage rgb-stage">
+          <div>
+            <label class="rgb-row r"><b>R</b><input type="range" min="0" max="255" value="255" id="rgbR" aria-label="Rosso"><output id="rgbRo">255</output><code id="rgbRb"></code></label>
+            <label class="rgb-row g"><b>G</b><input type="range" min="0" max="255" value="136" id="rgbG" aria-label="Verde"><output id="rgbGo">136</output><code id="rgbGb"></code></label>
+            <label class="rgb-row b"><b>B</b><input type="range" min="0" max="255" value="0" id="rgbB" aria-label="Blu"><output id="rgbBo">0</output><code id="rgbBb"></code></label>
+          </div>
+          <div class="rgb-out">
+            <div class="swatch" id="rgbSwatch"></div>
+            <p><code id="rgbCss"></code> &nbsp;·&nbsp; <code id="rgbHex"></code></p>
+            <p class="rgb-msg" id="rgbMsg" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="demo-controls" id="rgbPreset">
+          <button class="btn btn-ghost btn-sm" type="button" data-rgb="0,0,0">Nero</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-rgb="255,255,255">Bianco</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-rgb="255,0,0">Rosso</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-rgb="0,255,0">Verde</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-rgb="0,0,255">Blu</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-rgb="255,255,0">Giallo</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-rgb="0,255,255">Ciano</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-rgb="255,0,255">Magenta</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-rgb="128,128,128">Grigio</button>
+        </div>
+      </div>
+
+      <h3>Il bianco è tutto, il nero è niente</h3>
+      <p>
+        Con il mixer avrai notato una cosa che sembra strana: <strong>(0, 0, 0) è il nero</strong> e
+        <strong>(255, 255, 255) è il bianco</strong>. Con le tempere succede il contrario: se mescoli
+        tutti i colori viene un marrone scuro. Perché?
+      </p>
+      <p>
+        Perché lo schermo non mescola pigmenti, mescola <strong>luce</strong>. Il
+        <strong>nero</strong> è l'<strong>assenza</strong> di luce: tutte e tre le lucine spente. Il
+        <strong>bianco</strong> è la <strong>presenza</strong> di tutti e tre i canali al massimo: la
+        luce bianca, infatti, contiene tutti i colori (pensa all'arcobaleno, che è la luce del sole
+        scomposta). Per questo si parla di <strong>sintesi additiva</strong>: si parte dal nero e si
+        <em>aggiunge</em> luce.
+      </p>
+      <div class="fig-2">
+        <figure>
+          <svg viewBox="0 0 300 230" role="img" aria-label="Tre cerchi di luce rossa, verde e blu su fondo nero: dove si sovrappongono nascono giallo, ciano, magenta e al centro il bianco">
+            <rect width="300" height="230" fill="#000"/>
+            <circle cx="118" cy="88" r="64" fill="#FF0000" style="mix-blend-mode:screen"/>
+            <circle cx="182" cy="88" r="64" fill="#00FF00" style="mix-blend-mode:screen"/>
+            <circle cx="150" cy="144" r="64" fill="#0000FF" style="mix-blend-mode:screen"/>
+          </svg>
+          <figcaption>Sintesi additiva (luce, schermi): R + G + B = bianco</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 300 230" role="img" aria-label="Tre cerchi di inchiostro ciano, magenta e giallo su fondo bianco: dove si sovrappongono nascono rosso, verde, blu e al centro un colore scurissimo">
+            <rect width="300" height="230" fill="#fff"/>
+            <circle cx="118" cy="88" r="64" fill="#00FFFF" style="mix-blend-mode:multiply"/>
+            <circle cx="182" cy="88" r="64" fill="#FF00FF" style="mix-blend-mode:multiply"/>
+            <circle cx="150" cy="144" r="64" fill="#FFFF00" style="mix-blend-mode:multiply"/>
+          </svg>
+          <figcaption>Sintesi sottrattiva (inchiostri, stampa): C + M + Y = nero</figcaption>
+        </figure>
+      </div>
+
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">🔋</span>
+        <div class="cbody">
+          <p><b>Perché lo sfondo nero fa risparmiare batteria (sugli schermi AMOLED)</b></p>
+          <p>Negli schermi <strong>AMOLED</strong> (e OLED), che oggi ci sono su molti telefoni, ogni pixel produce la sua luce da solo. Un pixel nero, cioè (0, 0, 0), ha le tre lucine <strong>spente</strong>: non consuma quasi niente. Per questo uno sfondo nero e la <em>modalità scura</em> fanno durare di più la batteria: meno luce = meno energia. Un pixel bianco, con tutti e tre i canali al massimo, è invece quello che consuma di più.</p>
+          <p>Negli schermi <strong>LCD</strong> il trucco non funziona: lì c'è una luce dietro allo schermo, sempre accesa, e il nero si ottiene coprendola. La luce consuma lo stesso.</p>
+        </div>
+      </div>
+
+      <h3>I colori in esadecimale</h3>
+      <p>
+        Nel mixer, accanto a <code>rgb(…)</code>, hai visto un codice come <code>#FF8800</code>. È lo
+        stesso colore scritto in <strong>esadecimale</strong>: due cifre per ogni canale. Ecco a cosa
+        serve l'esadecimale che abbiamo studiato! Con due cifre esadecimali scrivi esattamente un byte,
+        da <code>00</code> = 0 a <code>FF</code> = 255. È il modo in cui si scrivono i colori nelle
+        pagine web e nei programmi di grafica.
+      </p>
+      <p class="somma">#FF8800 &nbsp;→&nbsp; R = FF<sub>16</sub> = 255 &nbsp;·&nbsp; G = 88<sub>16</sub> = 136 &nbsp;·&nbsp; B = 00<sub>16</sub> = 0 &nbsp;→&nbsp; arancione</p>
+
+      <h3>Altri modelli di colore</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Modello</th><th>Come funziona</th><th>Dove si usa</th></tr></thead>
+          <tbody>
+            <tr><td><strong>RGB</strong></td><td>Rosso, verde, blu: si aggiunge luce partendo dal nero (additivo).</td><td>Schermi, fotocamere, web</td></tr>
+            <tr><td><strong>Scala di grigi</strong></td><td>Un solo valore da 0 (nero) a 255 (bianco). In RGB un grigio ha i tre canali uguali.</td><td>Foto in bianco e nero, documenti scansionati</td></tr>
+            <tr><td><strong>CMYK</strong></td><td>Ciano, magenta, giallo e nero (K, da <em>key</em>): si parte dal foglio bianco e l'inchiostro toglie luce (sottrattivo). Il nero si aggiunge a parte perché C + M + Y insieme danno un marrone scuro, non un nero pieno.</td><td>Stampanti, tipografie</td></tr>
+            <tr><td><strong>HSL</strong></td><td>Tonalità (che colore: rosso, giallo, blu…), saturazione (quanto è vivo) e luminosità (quanto è chiaro). È più vicino a come ragioniamo noi.</td><td>Programmi di grafica, selettori di colore</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>La trasparenza: il canale alfa</h3>
+      <p>
+        A volte un'immagine deve essere in parte trasparente: pensa a un logo da mettere sopra una
+        foto, o a un adesivo su WhatsApp. Allora a R, G e B si aggiunge un quarto canale, il
+        <strong>canale alfa</strong> (A), che dice quanto il pixel è <strong>opaco</strong>:
+        <strong>0</strong> = completamente trasparente (non si vede), <strong>255</strong> =
+        completamente opaco (copre tutto quello che c'è dietro). Questo modello si chiama
+        <strong>RGBA</strong> e ogni pixel occupa <strong>4 byte = 32 bit</strong>.
+      </p>
+      <p>Il colore è quello che hai scelto nel mixer RGB qui sopra: muovi il cursore dell'alfa e guarda la scritta dietro.</p>
+      <div class="demo" id="alphaDemo">
+        <div class="demo-head">Il canale alfa</div>
+        <div class="demo-stage alpha-stage">
+          <div class="checker">
+            <div class="scritta">sono dietro</div>
+            <div class="velo" id="alphaVelo"></div>
+          </div>
+          <div>
+            <label class="rgb-row a"><b>A</b><input type="range" min="0" max="255" value="160" id="alphaA" aria-label="Alfa"><output id="alphaAo">160</output><code id="alphaAb"></code></label>
+            <p style="margin-top:1rem"><code id="alphaCss"></code></p>
+            <p class="rgb-msg" id="alphaMsg" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">🏁</span>
+        <p><b>La scacchiera grigia e bianca</b>Nei programmi di grafica le zone trasparenti si mostrano con una scacchiera grigia e bianca, come nella demo. Non fa parte dell'immagine: serve solo a farti vedere dove «non c'è niente». Non tutti i formati salvano la trasparenza: il <strong>PNG</strong> sì, il <strong>JPEG</strong> no.</p>
+      </div>
+
+      <h3>Quanto pesa un'immagine</h3>
+      <p>Adesso hai tutto quello che serve per calcolare quanto spazio occupa un'immagine, prima di essere compressa:</p>
+      <p class="somma">peso = larghezza × altezza × byte per pixel</p>
+      <p>Per una foto Full HD in RGB (3 byte per pixel):</p>
+      <p class="somma">1920 × 1080 × 3 = 6 220 800 byte ≈ 6 075 KB ≈ <strong>5,9 MB</strong></p>
+      <div class="demo" id="calcDemo">
+        <div class="demo-head">Calcola il peso di un'immagine</div>
+        <div class="demo-stage">
+          <form class="calc-form" onsubmit="return false">
+            <label>Larghezza (pixel)<input type="number" id="calcW" value="1920" min="1" max="20000"></label>
+            <label>Altezza (pixel)<input type="number" id="calcH" value="1080" min="1" max="20000"></label>
+            <label>Colori
+              <select id="calcBpp">
+                <option value="1">bianco e nero (1 bit)</option>
+                <option value="8">scala di grigi (8 bit)</option>
+                <option value="24" selected>RGB (24 bit)</option>
+                <option value="32">RGBA (32 bit)</option>
+              </select>
+            </label>
+          </form>
+          <div id="calcOut" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>3 · Il testo: ASCII e Unicode</h2>
+      <p>
+        Per le lettere l'idea è ancora più semplice: si fa un <strong>elenco</strong> di tutti i
+        caratteri e si dà a ognuno un numero. Quando scrivi «Ciao», il computer memorizza i numeri
+        delle quattro lettere, uno dopo l'altro. Quando lo mostra sullo schermo, legge i numeri e
+        disegna la lettera che corrisponde a ciascuno.
+      </p>
+
+      <h3>Il codice ASCII</h3>
+      <p>
+        Il primo elenco usato da tutti è il codice <strong>ASCII</strong> (si legge «aschi»), nato
+        negli Stati Uniti nel 1963. Usa <strong>7 bit</strong>, quindi ha 2<sup>7</sup> =
+        <strong>128 caratteri</strong>: le lettere maiuscole e minuscole dell'alfabeto inglese, le
+        cifre, la punteggiatura, lo spazio e alcuni caratteri di controllo (per esempio «vai a capo»).
+        In pratica ogni carattere si memorizza in un byte, con il primo bit a 0.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Carattere</th><th>Decimale</th><th>Binario</th><th>Carattere</th><th>Decimale</th><th>Binario</th></tr></thead>
+          <tbody>
+            <tr><td>spazio</td><td>32</td><td class="bit">00100000</td><td><strong>a</strong></td><td>97</td><td class="bit">01100001</td></tr>
+            <tr><td><strong>0</strong></td><td>48</td><td class="bit">00110000</td><td><strong>b</strong></td><td>98</td><td class="bit">01100010</td></tr>
+            <tr><td><strong>1</strong></td><td>49</td><td class="bit">00110001</td><td><strong>c</strong></td><td>99</td><td class="bit">01100011</td></tr>
+            <tr><td><strong>9</strong></td><td>57</td><td class="bit">00111001</td><td><strong>z</strong></td><td>122</td><td class="bit">01111010</td></tr>
+            <tr><td><strong>A</strong></td><td>65</td><td class="bit">01000001</td><td><strong>!</strong></td><td>33</td><td class="bit">00100001</td></tr>
+            <tr><td><strong>B</strong></td><td>66</td><td class="bit">01000010</td><td><strong>?</strong></td><td>63</td><td class="bit">00111111</td></tr>
+            <tr><td><strong>Z</strong></td><td>90</td><td class="bit">01011010</td><td><strong>@</strong></td><td>64</td><td class="bit">01000000</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">💡</span>
+        <p><b>Due curiosità utili</b>Le lettere sono in ordine alfabetico, quindi basta ricordarne una: se A = 65, allora C = 67. E tra maiuscola e minuscola c'è sempre una differenza di <strong>32</strong>: A = 65, a = 97. In binario cambia un solo bit, quello che vale 32: <span class="bit">01<strong>0</strong>00001</span> e <span class="bit">01<strong>1</strong>00001</span>.</p>
+      </div>
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">⚠️</span>
+        <p><b>La cifra «7» non è il numero 7</b>Il carattere «7» che vedi scritto ha codice ASCII 55 (00110111), mentre il numero 7 in binario è 00000111. Sono due cose diverse: una è il <em>disegno</em> della cifra, l'altra è la <em>quantità</em>.</p>
+      </div>
+
+      <h3>Il problema: e la «è»?</h3>
+      <p>
+        L'ASCII è nato per l'inglese, quindi non ha le lettere accentate. E niente lettere greche,
+        cirillico, arabo, cinese, giapponese, figuriamoci le emoji. Per un po' ogni paese ha usato una
+        sua versione «estesa» a 8 bit (256 caratteri), ma ognuna era diversa: un testo scritto in un
+        paese diventava pieno di simboli strani in un altro.
+      </p>
+
+      <h3>Unicode: un numero per ogni carattere del mondo</h3>
+      <p>
+        La soluzione è <strong>Unicode</strong>: un unico elenco, uguale in tutto il mondo, che dà un
+        numero a ogni carattere di ogni lingua, compresi i simboli e le emoji. Oggi contiene
+        <strong>più di 150 000 caratteri</strong>. Il numero di un carattere si chiama
+        <strong>code point</strong> e si scrive in esadecimale con davanti <code>U+</code>: la «è» è
+        <code>U+00E8</code>, l'euro «€» è <code>U+20AC</code>, la faccina «😀» è <code>U+1F600</code>.
+        I primi 128 code point sono identici all'ASCII: la «A» è sempre 65.
+      </p>
+      <p>
+        Per salvare questi numeri nei file si usa quasi sempre <strong>UTF-8</strong>, una codifica a
+        <strong>lunghezza variabile</strong>: i caratteri ASCII occupano 1 byte, le lettere accentate
+        2 byte, molti simboli 3 byte, le emoji 4 byte. Così un testo in inglese occupa lo stesso spazio
+        che in ASCII, ma si può scrivere qualunque cosa. È la codifica del web: la usa anche questa
+        pagina.
+      </p>
+
+      <h3>Prova tu: il testo in binario</h3>
+      <p>Scrivi qualcosa e guarda come lo salva il computer in UTF-8. Prova con una lettera accentata e con un'emoji.</p>
+      <div class="demo" id="txtDemo">
+        <div class="demo-head">Dal testo ai byte</div>
+        <div class="demo-stage">
+          <label style="display:grid;gap:.3rem">Il tuo testo<input type="text" id="txtIn" value="Ciao è 😀" maxlength="30" autocomplete="off"></label>
+          <div class="table-wrap" style="margin-top:1rem">
+            <table class="enc-table">
+              <thead><tr><th>Carattere</th><th>Code point</th><th>Decimale</th><th>Byte in UTF-8 (binario)</th><th>Byte</th></tr></thead>
+              <tbody id="txtBody"></tbody>
+            </table>
+          </div>
+          <p class="tot" id="txtTot" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>4 · L'audio</h2>
+      <p>
+        Il suono è una <strong>vibrazione dell'aria</strong> che arriva alle nostre orecchie. Se la
+        disegni, viene un'onda che sale e scende in modo continuo, senza salti: un segnale di questo
+        tipo si chiama <strong>analogico</strong>. Il computer però non può memorizzare una curva
+        continua, fatta di infiniti punti: può memorizzare solo una lista di numeri. Per trasformare il
+        suono in un segnale <strong>digitale</strong> si fanno due operazioni.
+      </p>
+
+      <h3>Il campionamento</h3>
+      <p>
+        Invece di registrare tutta l'onda, si <strong>misura</strong> la sua altezza a intervalli
+        regolari, tantissime volte al secondo. Ogni misura si chiama <strong>campione</strong>
+        (<em>sample</em> in inglese). Quante misure si fanno in un secondo è la <strong>frequenza di
+        campionamento</strong>, e si misura in <strong>hertz (Hz)</strong>: 1 Hz = una volta al secondo.
+      </p>
+      <p>
+        È come fotografare un'onda del mare: con una foto ogni minuto non capisci come si muove; con
+        tante foto al secondo la vedi benissimo. Lo stesso vale per il suono: <strong>più campioni,
+        più il suono è fedele</strong>. I CD musicali usano <strong>44 100 Hz</strong>: 44 100 misure
+        ogni secondo.
+      </p>
+
+      <h3>La quantizzazione</h3>
+      <p>
+        Ogni campione è un numero, e va scritto con un certo numero di bit: è la
+        <strong>profondità</strong> (o <em>risoluzione</em>) in bit. Con pochi bit hai pochi livelli
+        possibili e l'altezza dell'onda va «arrotondata» al livello più vicino: il suono diventa
+        gracchiante. Con 16 bit, come nei CD, i livelli sono 2<sup>16</sup> = 65 536 e l'arrotondamento
+        non si sente più.
+      </p>
+
+      <h3>Prova tu: campiona un suono</h3>
+      <p>La curva sottile è il suono vero (analogico). I punti sono i campioni e la linea a gradini è quello che il computer memorizza davvero. Cambia i valori e premi <strong>Ascolta</strong> per sentire la differenza (abbassa un po' il volume!).</p>
+      <div class="demo" id="audioDemo">
+        <div class="demo-head">Campionamento e quantizzazione</div>
+        <div class="demo-stage">
+          <canvas class="wide" id="audioCanvas" role="img" aria-label="Grafico di un'onda sonora con i suoi campioni e la versione digitale a gradini"></canvas>
+          <div class="ctrl-grid">
+            <label>Frequenza di campionamento: <output id="audioFsO"></output>
+              <input type="range" id="audioFs" min="0" max="5" step="1" value="2">
+            </label>
+            <label>Bit per campione: <output id="audioBitO"></output>
+              <input type="range" id="audioBit" min="0" max="5" step="1" value="2">
+            </label>
+          </div>
+        </div>
+        <div class="demo-controls">
+          <button class="btn btn-ghost btn-sm" type="button" id="audioPlay">▶ Ascolta</button>
+          <span class="spacer"></span>
+          <span class="demo-note" id="audioNote"></span>
+        </div>
+      </div>
+
+      <h3>I canali e il peso di un file audio</h3>
+      <p>
+        Un audio può avere un canale solo (<strong>mono</strong>) o due, uno per l'orecchio sinistro e
+        uno per il destro (<strong>stereo</strong>). Con frequenza, bit e canali calcoli quanto pesa un
+        audio non compresso:
+      </p>
+      <p class="somma">peso in bit = campioni al secondo × bit per campione × canali × secondi</p>
+      <p>Un minuto di musica con la qualità di un CD (44 100 Hz, 16 bit, stereo):</p>
+      <p class="somma">44 100 × 16 × 2 × 60 = 84 672 000 bit = 10 584 000 byte ≈ <strong>10 MB</strong></p>
+      <p>
+        Una canzone di 4 minuti peserebbe circa 40 MB. Per questo esistono formati compressi come
+        l'<strong>MP3</strong>, che la riducono a 3–4 MB eliminando i suoni che il nostro orecchio
+        quasi non sente.
+      </p>
+
+      <!-- ================================================================ -->
+      <h2>5 · Il video</h2>
+      <p>
+        Un video è l'unione di due cose che conosci già: una <strong>sequenza di immagini</strong> e
+        una <strong>traccia audio</strong> che scorrono insieme. Ogni immagine si chiama
+        <strong>fotogramma</strong> (<em>frame</em>).
+      </p>
+
+      <h3>I fotogrammi e gli FPS</h3>
+      <p>
+        Se le immagini scorrono abbastanza veloci, il nostro cervello non le vede più separate e le
+        unisce in un movimento continuo: è lo stesso trucco dei cartoni animati disegnati a mano e dei
+        «flipbook», i libretti da sfogliare velocemente. Quanti fotogrammi si mostrano in un secondo si
+        chiama <strong>frame rate</strong> e si misura in <strong>FPS</strong>
+        (<em>frames per second</em>, fotogrammi al secondo).
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>FPS</th><th>Dove li trovi</th></tr></thead>
+          <tbody>
+            <tr><td>12</td><td>Animazioni semplici e GIF: il movimento si vede «a scatti»</td></tr>
+            <tr><td>24</td><td>Il cinema, da circa cento anni</td></tr>
+            <tr><td>25 / 30</td><td>La televisione e la maggior parte dei video sul web</td></tr>
+            <tr><td>60 e oltre</td><td>Videogiochi e video sportivi: movimento molto fluido</td></tr>
+            <tr><td>120–240</td><td>Video registrati per il rallentatore (<em>slow motion</em>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Prova tu: quanti FPS servono?</h3>
+      <p>La pallina è sempre la stessa: cambia solo quante volte al secondo viene ridisegnata. Le palline sbiadite sono i fotogrammi precedenti.</p>
+      <div class="demo" id="fpsDemo">
+        <div class="demo-head">Fotogrammi al secondo</div>
+        <div class="demo-stage">
+          <canvas class="wide" id="fpsCanvas" style="height:200px" role="img" aria-label="Una pallina che rimbalza, disegnata con il numero di fotogrammi al secondo scelto"></canvas>
+        </div>
+        <div class="demo-controls fps-btns" id="fpsBtns">
+          <button class="btn btn-ghost btn-sm" type="button" id="fpsPlay">▶ Avvia</button>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-sm" type="button" data-fps="2">2 FPS</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-fps="6">6 FPS</button>
+          <button class="btn btn-ghost btn-sm is-on" type="button" data-fps="12">12 FPS</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-fps="24">24 FPS</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-fps="60">60 FPS</button>
+        </div>
+      </div>
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">🖥️</span>
+        <p><b>FPS e hertz dello schermo</b>Anche lo schermo ha una sua velocità: quante volte al secondo si ridisegna, misurata in hertz. Uno schermo a 60 Hz mostra al massimo 60 immagini al secondo: un videogioco che ne produce 120 non sembrerà più fluido, a meno che lo schermo non sia a 120 Hz o più.</p>
+      </div>
+
+      <h3>Quanto pesa un video</h3>
+      <p>Facciamo il conto per un secondo di video Full HD a 30 FPS, senza compressione. Ogni fotogramma è un'immagine da 6 220 800 byte (l'abbiamo calcolata prima):</p>
+      <p class="somma">6 220 800 × 30 = 186 624 000 byte ≈ <strong>178 MB ogni secondo</strong></p>
+      <p>
+        Un film di un'ora e mezza peserebbe quasi <strong>1 TB</strong>, senza contare l'audio. Eppure
+        su una piattaforma di streaming un film occupa pochi GB. Il segreto è la compressione.
+      </p>
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">🎬</span>
+        <p><b>Il trucco dei video: salvare solo quello che cambia</b>Tra un fotogramma e il successivo cambia pochissimo: in un telegiornale si muove solo chi parla, lo sfondo resta fermo. Allora ogni tanto si salva un fotogramma completo (il <strong>fotogramma chiave</strong>) e per quelli dopo si salvano <strong>solo le differenze</strong>. Il programma che comprime e decomprime il video si chiama <strong>codec</strong> (per esempio H.264).</p>
+      </div>
+      <p>
+        Un file video come <strong>.mp4</strong> è un <strong>contenitore</strong>: dentro ci sono la
+        traccia video, una o più tracce audio (magari in lingue diverse) e a volte i sottotitoli, tutti
+        sincronizzati tra loro.
+      </p>
+
+      <!-- ================================================================ -->
+      <h2>6 · La compressione</h2>
+      <p>
+        Hai visto che immagini, audio e video occupano tantissimo spazio. <strong>Comprimere</strong> un
+        file vuol dire scriverlo usando meno bit, per occupare meno memoria e viaggiare più veloce su
+        internet. Ci sono due modi.
+      </p>
+      <h3>Senza perdita (lossless)</h3>
+      <p>
+        Si riscrivono i dati in modo più furbo, ma quando si decomprime si torna <strong>esattamente</strong>
+        al file di prima. Un esempio semplice: una riga di pixel con 6 pixel bianchi e 3 neri si può
+        scrivere come «6 bianchi, 3 neri» invece di elencarli uno per uno.
+      </p>
+      <p class="somma">B B B B B B N N N &nbsp;→&nbsp; 6B 3N</p>
+      <p>Formati: <strong>ZIP</strong> per i file in generale, <strong>PNG</strong> per le immagini, <strong>FLAC</strong> per l'audio.</p>
+      <h3>Con perdita (lossy)</h3>
+      <p>
+        Si buttano via i dettagli che i nostri sensi non notano (o quasi): sfumature di colore troppo
+        simili, suoni coperti da altri più forti. Il file diventa molto più piccolo, ma quello che si è
+        perso <strong>non si recupera più</strong>. Formati: <strong>JPEG</strong> per le foto,
+        <strong>MP3</strong> e <strong>AAC</strong> per l'audio, <strong>MP4</strong> per i video.
+      </p>
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">📉</span>
+        <p><b>Ogni salvataggio peggiora un po'</b>Se salvi tante volte di seguito una foto in JPEG, o la mandi e rimandi su una chat che la ricomprime, ogni volta perde un altro po' di qualità e compaiono dei quadrettoni. Per un logo o uno screenshot con scritte è meglio il PNG.</p>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>7 · Riepilogo</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Dato</th><th>Come diventa numeri</th><th>Da cosa dipende il peso</th><th>Formati</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Testo</strong></td><td>Ogni carattere ha un codice (ASCII, Unicode) salvato in UTF-8</td><td>Numero di caratteri (1–4 byte ciascuno)</td><td>.txt</td></tr>
+            <tr><td><strong>Immagine</strong></td><td>Griglia di pixel; ogni pixel è un colore (RGB: 3 byte, RGBA: 4 byte)</td><td>Larghezza × altezza × byte per pixel</td><td>.png .jpg .gif</td></tr>
+            <tr><td><strong>Audio</strong></td><td>Campionamento dell'onda; ogni campione è un numero</td><td>Frequenza × bit × canali × secondi</td><td>.wav .mp3 .flac</td></tr>
+            <tr><td><strong>Video</strong></td><td>Sequenza di fotogrammi più una traccia audio</td><td>Peso di un fotogramma × FPS × secondi (+ audio)</td><td>.mp4 .mkv .webm</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Da ricordare</h2>
+      <ul>
+        <li>Il computer capisce solo il binario: ogni informazione va <strong>codificata</strong> in numeri, e i numeri in bit.</li>
+        <li><strong>8 bit = 1 byte</strong>; con n bit ci sono <strong>2<sup>n</sup></strong> combinazioni; un byte va da 0 a 255.</li>
+        <li>Un'immagine è una griglia di <strong>pixel</strong>; di ogni pixel conta solo il colore. In <strong>RGB</strong> ogni canale va da 0 a 255: (0, 0, 0) è il nero, assenza di luce; (255, 255, 255) è il bianco, tutti i canali al massimo.</li>
+        <li>Il canale <strong>alfa</strong> aggiunge la trasparenza: 0 trasparente, 255 opaco.</li>
+        <li>Il testo usa <strong>ASCII</strong> (7 bit, 128 caratteri) e <strong>Unicode</strong> (tutti i caratteri del mondo), salvato in <strong>UTF-8</strong> con 1–4 byte per carattere.</li>
+        <li>L'audio si digitalizza con il <strong>campionamento</strong> (quante misure al secondo, in Hz) e la <strong>quantizzazione</strong> (quanti bit per misura).</li>
+        <li>Un video è una sequenza di <strong>fotogrammi</strong> più l'audio; la fluidità si misura in <strong>FPS</strong>. Senza compressione sarebbe enorme.</li>
+      </ul>
+
+      <nav class="doc-nav" aria-label="Navigazione tra le dispense">
+        <a href="sistemi-di-numerazione-esercizi.html">
+          <span class="dir">Indietro</span>
+          <span class="ttl">Esercizi sui sistemi di numerazione</span>
+        </a>
+        <a class="next" href="index.html">
+          <span class="dir">Avanti</span>
+          <span class="ttl">Tutti gli argomenti del biennio &rarr;</span>
+        </a>
+      </nav>
+
+    </article>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-bottom" style="margin-top:0;border-top:0">
+    <span>Prof. Alessandro Olivieri · ITT U. Midossi</span>
+    <span><a href="index.html">Torna al biennio</a></span>
+  </div>
+</footer>
+
+<button class="to-top" type="button" aria-label="Torna in cima">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+<script src="../assets/js/app.js"></script>
+
+<!-- ======================== DEMO INTERATTIVE ======================== -->
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function bin8(n) { return ('00000000' + n.toString(2)).slice(-8); }
+  function hex2(n) { return ('0' + n.toString(16).toUpperCase()).slice(-2); }
+  function cssVar(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function num(n) { return n.toLocaleString('it-IT'); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+
+  // Le demo disegnate su canvas si ridisegnano quando cambia il tema
+  var ridisegna = [];
+  document.querySelectorAll('.theme-toggle').forEach(function (b) {
+    b.addEventListener('click', function () { setTimeout(function () { ridisegna.forEach(function (f) { f(); }); }, 30); });
+  });
+  window.addEventListener('resize', function () { ridisegna.forEach(function (f) { f(); }); });
+
+  /* ------------------------------------------------ PIXEL INGRANDITI */
+  (function () {
+    var grid = $('pixGrid'); if (!grid) return;
+    var PAL = { '.': [255, 255, 255], 'R': [224, 36, 94], 'r': [255, 154, 181], 'D': [138, 21, 56] };
+    var ART = [
+      '............',
+      '..DD....DD..',
+      '.DrRD..DRRD.',
+      'DrRRRDDRRRRD',
+      'DRRRRRRRRRRD',
+      'DRRRRRRRRRRD',
+      '.DRRRRRRRRD.',
+      '..DRRRRRRD..',
+      '...DRRRRD...',
+      '....DRRD....',
+      '.....DD.....'
+    ];
+    var celle = [];
+    ART.forEach(function (riga, y) {
+      riga.split('').forEach(function (k, x) {
+        var c = PAL[k], s = document.createElement('span');
+        s.style.background = 'rgb(' + c.join(',') + ')';
+        s.dataset.x = x; s.dataset.y = y; s.dataset.k = k;
+        grid.appendChild(s); celle.push(s);
+      });
+    });
+    [['pixReal1'], ['pixReal3']].forEach(function (id) {
+      var cv = $(id[0]), ctx = cv.getContext('2d');
+      ART.forEach(function (riga, y) {
+        riga.split('').forEach(function (k, x) { ctx.fillStyle = 'rgb(' + PAL[k].join(',') + ')'; ctx.fillRect(x, y, 1, 1); });
+      });
+    });
+    grid.addEventListener('click', function (e) {
+      var s = e.target.closest('span'); if (!s) return;
+      celle.forEach(function (c) { c.classList.remove('sel'); });
+      s.classList.add('sel');
+      var c = PAL[s.dataset.k];
+      $('pixLettura').innerHTML = 'Riga ' + (+s.dataset.y + 1) + ', colonna ' + (+s.dataset.x + 1) + '<br>' +
+        'R = ' + c[0] + ', G = ' + c[1] + ', B = ' + c[2] + '<br>' +
+        bin8(c[0]) + ' ' + bin8(c[1]) + ' ' + bin8(c[2]);
+    });
+    $('pixGriglia').addEventListener('click', function () {
+      var nascosta = grid.classList.toggle('no-grid');
+      this.textContent = nascosta ? 'Mostra la griglia' : 'Nascondi la griglia';
+    });
+  })();
+
+  /* ------------------------------------------------------- MIXER RGB */
+  var colore = { r: 255, g: 136, b: 0 };
+  var aggiornaAlfa = function () {};
+  (function () {
+    var R = $('rgbR'), G = $('rgbG'), B = $('rgbB'); if (!R) return;
+    function aggiorna() {
+      var r = +R.value, g = +G.value, b = +B.value;
+      colore = { r: r, g: g, b: b };
+      $('rgbRo').textContent = r; $('rgbGo').textContent = g; $('rgbBo').textContent = b;
+      $('rgbRb').textContent = bin8(r); $('rgbGb').textContent = bin8(g); $('rgbBb').textContent = bin8(b);
+      $('rgbSwatch').style.background = 'rgb(' + r + ',' + g + ',' + b + ')';
+      $('rgbCss').textContent = 'rgb(' + r + ', ' + g + ', ' + b + ')';
+      $('rgbHex').textContent = '#' + hex2(r) + hex2(g) + hex2(b);
+      var msg = '';
+      if (r === 0 && g === 0 && b === 0) msg = 'Nero: tutti e tre i canali sono spenti. Nessuna luce.';
+      else if (r === 255 && g === 255 && b === 255) msg = 'Bianco: tutti e tre i canali sono al massimo. Tutta la luce.';
+      else if (r === g && g === b) msg = 'Un grigio: quando i tre canali sono uguali il colore è sempre un grigio, più o meno chiaro.';
+      else if (r === 255 && g === 255 && b === 0) msg = 'Giallo: rosso + verde, senza blu.';
+      else if (r === 0 && g === 255 && b === 255) msg = 'Ciano: verde + blu, senza rosso.';
+      else if (r === 255 && g === 0 && b === 255) msg = 'Magenta: rosso + blu, senza verde.';
+      $('rgbMsg').textContent = msg;
+      aggiornaAlfa();
+    }
+    [R, G, B].forEach(function (el) { el.addEventListener('input', aggiorna); });
+    $('rgbPreset').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-rgb]'); if (!btn) return;
+      var v = btn.getAttribute('data-rgb').split(',');
+      R.value = v[0]; G.value = v[1]; B.value = v[2]; aggiorna();
+    });
+    aggiorna();
+  })();
+
+  /* ------------------------------------------------------ CANALE ALFA */
+  (function () {
+    var A = $('alphaA'); if (!A) return;
+    aggiornaAlfa = function () {
+      var a = +A.value, c = colore, perc = Math.round(a / 255 * 100);
+      $('alphaAo').textContent = a; $('alphaAb').textContent = bin8(a);
+      $('alphaVelo').style.background = 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + (a / 255).toFixed(3) + ')';
+      $('alphaCss').textContent = 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', ' + a + ')';
+      $('alphaMsg').textContent = a === 0 ? 'Alfa 0: il pixel è completamente trasparente, non si vede.'
+        : a === 255 ? 'Alfa 255: il pixel è completamente opaco e copre quello che c\'è dietro.'
+        : 'Opaco al ' + perc + '%: si vede un po\' anche quello che c\'è dietro.';
+    };
+    A.addEventListener('input', aggiornaAlfa);
+    aggiornaAlfa();
+  })();
+
+  /* -------------------------------------------- PESO DI UN'IMMAGINE */
+  (function () {
+    var W = $('calcW'), H = $('calcH'), P = $('calcBpp'); if (!W) return;
+    function aggiorna() {
+      var w = Math.max(0, Math.floor(+W.value || 0)), h = Math.max(0, Math.floor(+H.value || 0)), bpp = +P.value;
+      var bit = w * h * bpp, byte = bit / 8;
+      var conto = bpp % 8 === 0
+        ? num(w) + ' × ' + num(h) + ' × ' + (bpp / 8) + ' byte = <strong>' + num(byte) + ' byte</strong>'
+        : num(w) + ' × ' + num(h) + ' × 1 bit = ' + num(bit) + ' bit = <strong>' + num(byte) + ' byte</strong>';
+      $('calcOut').innerHTML =
+        '<p class="somma">' + conto + '</p>' +
+        '<p class="tot">= ' + num(Math.round(byte / 1024 * 10) / 10) + ' KB = ' +
+        num(Math.round(byte / 1048576 * 100) / 100) + ' MB (' + num(w * h) + ' pixel)</p>';
+    }
+    [W, H, P].forEach(function (el) { el.addEventListener('input', aggiorna); el.addEventListener('change', aggiorna); });
+    aggiorna();
+  })();
+
+  /* -------------------------------------------- TESTO IN UTF-8 */
+  (function () {
+    var inp = $('txtIn'); if (!inp || !window.TextEncoder) return;
+    var enc = new TextEncoder();
+    function aggiorna() {
+      var chars = Array.from(inp.value), tot = 0, html = '';
+      chars.forEach(function (ch) {
+        var cp = ch.codePointAt(0), bytes = Array.from(enc.encode(ch));
+        tot += bytes.length;
+        var mostra = ch === ' ' ? '<small>spazio</small>' : esc(ch);
+        html += '<tr><td>' + mostra + '</td><td>U+' + ('0000' + cp.toString(16).toUpperCase()).slice(-Math.max(4, cp.toString(16).length)) +
+          '</td><td>' + cp + (cp < 128 ? ' <small>(ASCII)</small>' : '') + '</td><td>' +
+          bytes.map(bin8).join(' ') + '</td><td>' + bytes.length + '</td></tr>';
+      });
+      $('txtBody').innerHTML = html || '<tr><td colspan="5">Scrivi qualcosa qui sopra.</td></tr>';
+      $('txtTot').textContent = chars.length
+        ? chars.length + (chars.length === 1 ? ' carattere' : ' caratteri') + ' = ' + tot + ' byte = ' + (tot * 8) + ' bit'
+        : '';
+    }
+    inp.addEventListener('input', aggiorna);
+    aggiorna();
+  })();
+
+  /* ----------------------------------- CAMPIONAMENTO E QUANTIZZAZIONE */
+  (function () {
+    var cv = $('audioCanvas'); if (!cv) return;
+    var FS = [1000, 2000, 4000, 8000, 16000, 44100];
+    var BITS = [1, 2, 3, 4, 8, 16];
+    var F0 = 440, FINESTRA = 2 / F0;          // due periodi della nota La (440 Hz)
+    var sFs = $('audioFs'), sBit = $('audioBit');
+
+    function onda(t) { return (0.62 * Math.sin(2 * Math.PI * F0 * t) + 0.3 * Math.sin(2 * Math.PI * 3 * F0 * t + 0.6)) / 0.92; }
+    function quantizza(v, bit) {
+      var livelli = Math.pow(2, bit);
+      var passo = 2 / (livelli - 1);
+      return Math.max(-1, Math.min(1, Math.round((v + 1) / passo) * passo - 1));
+    }
+
+    function disegna() {
+      var dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+      cv.width = w * dpr; cv.height = h * dpr;
+      var ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var fs = FS[+sFs.value], bit = BITS[+sBit.value], livelli = Math.pow(2, bit);
+      var pad = 14, X = function (t) { return pad + t / FINESTRA * (w - 2 * pad); };
+      var Y = function (v) { return h / 2 - v * (h / 2 - pad); };
+      ctx.clearRect(0, 0, w, h);
+
+      // livelli di quantizzazione
+      if (livelli <= 16) {
+        ctx.strokeStyle = cssVar('--border-soft'); ctx.lineWidth = 1;
+        for (var i = 0; i < livelli; i++) {
+          var y = Y(-1 + i * 2 / (livelli - 1));
+          ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - pad, y); ctx.stroke();
+        }
+      }
+      // onda analogica
+      ctx.strokeStyle = cssVar('--muted'); ctx.lineWidth = 1.5; ctx.beginPath();
+      for (var px = 0; px <= w - 2 * pad; px++) {
+        var t = px / (w - 2 * pad) * FINESTRA;
+        if (px === 0) ctx.moveTo(X(t), Y(onda(t))); else ctx.lineTo(X(t), Y(onda(t)));
+      }
+      ctx.stroke();
+      // segnale digitale a gradini
+      var n = Math.floor(FINESTRA * fs), dt = 1 / fs;
+      ctx.strokeStyle = cssVar('--gold'); ctx.lineWidth = 2.2; ctx.beginPath();
+      for (var k = 0; k <= n; k++) {
+        var tk = k * dt, q = quantizza(onda(tk), bit), t2 = Math.min(FINESTRA, tk + dt);
+        if (k === 0) ctx.moveTo(X(tk), Y(q)); else ctx.lineTo(X(tk), Y(q));
+        ctx.lineTo(X(t2), Y(q));
+      }
+      ctx.stroke();
+      // campioni
+      if (n <= 80) {
+        ctx.fillStyle = cssVar('--accent');
+        for (k = 0; k <= n; k++) {
+          ctx.beginPath(); ctx.arc(X(k * dt), Y(quantizza(onda(k * dt), bit)), n > 40 ? 2.2 : 3.6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      $('audioFsO').textContent = num(fs) + ' Hz';
+      $('audioBitO').textContent = bit + ' bit (' + num(livelli) + ' livelli)';
+      $('audioNote').textContent = num(n + 1) + ' campioni in questi ' + (FINESTRA * 1000).toFixed(1).replace('.', ',') + ' millisecondi';
+    }
+
+    var actx = null, sorgente = null;
+    $('audioPlay').addEventListener('click', function () {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      if (!actx) actx = new AC();
+      if (sorgente) { try { sorgente.stop(); } catch (e) {} }
+      var sr = actx.sampleRate, durata = 1.4, len = Math.floor(sr * durata);
+      var fs = FS[+sFs.value], bit = BITS[+sBit.value];
+      var buf = actx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) {
+        var t = i / sr, th = Math.floor(t * fs) / fs;            // tiene il campione fino al successivo
+        var env = Math.min(1, t / 0.03, (durata - t) / 0.08);    // niente «clic» all'inizio e alla fine
+        d[i] = quantizza(onda(th), bit) * 0.22 * Math.max(0, env);
+      }
+      sorgente = actx.createBufferSource(); sorgente.buffer = buf;
+      sorgente.connect(actx.destination); sorgente.start();
+    });
+
+    [sFs, sBit].forEach(function (el) { el.addEventListener('input', disegna); });
+    ridisegna.push(disegna);
+    disegna();
+  })();
+
+  /* ------------------------------------------------------------ FPS */
+  (function () {
+    var cv = $('fpsCanvas'); if (!cv) return;
+    var fps = 12, attivo = false, giro = 0, t0 = null, tPausa = 0, ultimo = -1, scie = [];
+    var btnPlay = $('fpsPlay');
+
+    function pos(t, w, h) {               // pallina che rimbalza tra i bordi e sul pavimento
+      var r = 16, periodoX = 3.2, periodoY = 0.9;
+      var fx = (t / periodoX) % 2, x = fx < 1 ? fx : 2 - fx;
+      var fy = (t / periodoY) % 1, y = 4 * fy * (1 - fy);
+      return { x: r + 10 + x * (w - 2 * r - 20), y: h - r - 8 - y * (h - 2 * r - 30), r: r };
+    }
+
+    function disegna(t, n) {
+      var dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+      if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+      var ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = cssVar('--border'); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, h - 7); ctx.lineTo(w, h - 7); ctx.stroke();
+      var gold = cssVar('--gold');
+      scie.forEach(function (tt, i) {
+        var p = pos(tt, w, h);
+        ctx.globalAlpha = 0.12 + 0.1 * i; ctx.fillStyle = gold;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      var p = pos(t, w, h);
+      ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = cssVar('--muted'); ctx.font = '13px ' + cssVar('--font-mono');
+      ctx.fillText(fps + ' FPS · fotogramma ' + ((n || 0) + 1), 12, 20);
+    }
+
+    function frame(now, mio) {
+      if (!attivo || mio !== giro) return;
+      if (t0 === null) t0 = now - tPausa * 1000;
+      var t = (now - t0) / 1000, n = Math.floor(t * fps);
+      if (n !== ultimo) {
+        if (ultimo >= 0) { scie.push(ultimo / fps); if (scie.length > 3) scie.shift(); }
+        ultimo = n; disegna(n / fps, n);
+      }
+      requestAnimationFrame(function (ts) { frame(ts, mio); });
+    }
+
+    btnPlay.addEventListener('click', function () {
+      attivo = !attivo;
+      btnPlay.textContent = attivo ? '❚❚ Pausa' : '▶ Avvia';
+      if (attivo) { t0 = null; giro++; var g = giro; requestAnimationFrame(function (ts) { frame(ts, g); }); }
+      else { tPausa = ultimo / fps; }
+    });
+    $('fpsBtns').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fps]'); if (!b) return;
+      var tAdesso = ultimo >= 0 ? ultimo / fps : 0;
+      fps = +b.getAttribute('data-fps'); scie = [];
+      ultimo = Math.floor(tAdesso * fps); tPausa = tAdesso; t0 = null;
+      document.querySelectorAll('#fpsBtns [data-fps]').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+      if (!attivo) disegna(tAdesso, ultimo);
+    });
+    ridisegna.push(function () { disegna(Math.max(0, ultimo) / fps, Math.max(0, ultimo)); });
+    disegna(0, 0);
+  })();
+})();
+</script>
+</body>
+</html>

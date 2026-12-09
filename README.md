@@ -23,3 +23,16 @@ Un modulo può avere le sue **esercitazioni**, che compaiono subito sotto di lui
    ```
 
    Senza `f` la voce compare come "In preparazione".
+
+## Il biennio
+
+Il biennio è una sezione separata, nella cartella `biennio/`, con colori suoi
+(prugna e ambra invece di blu notte e lime) sia nel tema scuro sia in quello chiaro.
+Non è diviso per anno: c'è un solo elenco di argomenti (teoria e laboratorio).
+
+Per aggiungere una dispensa del biennio copia `_template/dispensa-biennio.html`
+(non quello del triennio: ha già i colori giusti) nella cartella `biennio/`
+e aggiungi la voce in `biennio` dentro `assets/js/dispense.js`.
+
+I colori cambiano grazie all'attributo `data-section="biennio"` sul tag `<html>`:
+la palette è in fondo a `assets/css/style.css`.

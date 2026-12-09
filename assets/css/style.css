@@ -1211,3 +1211,131 @@ input[type="range"]::-moz-range-thumb {
   .prose p, .prose li, .prose td { color: #000; }
   a { color: #000; text-decoration: none; }
 }
+
+/* =========================================================================
+   SEZIONE BIENNIO
+   Le pagine del biennio hanno <html data-section="biennio">: cambiano solo
+   i colori, tutto il resto (layout, componenti, pista) resta identico.
+   Palette: prugna notte #1A0F1F · accento ambra #FFB547 · secondario corallo
+   ========================================================================= */
+[data-section="biennio"] {
+  --brand-900: #1A0F1F;
+  --brand-700: #33203F;
+  --brand-mag: #FF7A9C;
+  --brand-gold: #FFB547;
+
+  /* DARK */
+  --bg:            #1A0F1F;
+  --bg-elev:       #21142A;
+  --surface:       #281832;
+  --surface-2:     #33203F;
+  --surface-hover: #432A52;
+
+  --text:      #FFFFFF;
+  --text-soft: #E3D5E8;
+  --muted:     #AD97B6;
+
+  --border:        rgba(255, 255, 255, 0.13);
+  --border-soft:   rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 181, 71, 0.5);
+
+  --accent:      #FF7A9C;
+  --accent-ink:  #1A0F1F;
+  --gold:        #FFB547;
+  --gold-ink:    #1A0F1F;
+
+  --ring: rgba(255, 181, 71, 0.75);
+  --glow-mag:  rgba(255, 122, 156, 0.28);
+  --glow-gold: rgba(255, 181, 71, 0.22);
+
+  --code-bg: #120A16;
+}
+
+/* LIGHT: carta calda, testo prugna, ambra scurita per restare leggibile */
+[data-section="biennio"][data-theme="light"] {
+  --bg:            #FBF5EF;
+  --bg-elev:       #FFFFFF;
+  --surface:       #FFFFFF;
+  --surface-2:     #F3E7DE;
+  --surface-hover: #EAD8CB;
+
+  --text:      #2A1230;
+  --text-soft: #4E3555;
+  --muted:     #7A6380;
+
+  --border:        rgba(42, 18, 48, 0.14);
+  --border-soft:   rgba(42, 18, 48, 0.07);
+  --border-strong: rgba(180, 83, 9, 0.5);
+
+  --accent:      #B8285F;
+  --accent-ink:  #FFFFFF;
+  --gold:        #B45309;
+  --gold-ink:    #FFFFFF;
+
+  --ring: rgba(180, 83, 9, 0.6);
+  --shadow-sm: 0 1px 2px rgba(42,18,48,.08);
+  --shadow:    0 12px 28px -16px rgba(42,18,48,.28);
+  --shadow-lg: 0 30px 56px -30px rgba(42,18,48,.34);
+
+  --glow-mag:  rgba(184, 40, 95, 0.14);
+  --glow-gold: rgba(255, 181, 71, 0.5);
+
+  --code-bg: #1A0F1F;
+  --code-border: rgba(42,18,48,.16);
+}
+
+/* colori del codice e del bottone che nel triennio sono fissati a mano */
+[data-section="biennio"] .btn-primary:hover { background: #FFC978; }
+[data-section="biennio"] .code-head .lang,
+[data-section="biennio"] .tok-key { color: #FFB547; }
+[data-section="biennio"] .tok-fn  { color: #FF9EB7; }
+[data-section="biennio"] .tok-com { color: #9A85A3; }
+[data-section="biennio"] .code-copy:hover { border-color: rgba(255,181,71,.5); color: #FFB547; }
+[data-section="biennio"] .code-block pre { color: #F1E8F4; }
+
+/* Etichetta "Biennio" accanto al logo: si vede subito in che sezione sei */
+.section-tag {
+  margin-left: .55rem;
+  padding: .18rem .55rem;
+  border-radius: 99px;
+  font-family: var(--font-sans);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+/* Passaggio tra le sezioni: un riquadro coi colori dell'altra sezione */
+.section-switch { padding-bottom: clamp(3rem, 7vw, 5rem); }
+.section-switch a {
+  --sw-bg: #1A0F1F; --sw-text: #FFFFFF; --sw-soft: #E3D5E8; --sw-acc: #FFB547;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  padding: clamp(1.3rem, 3vw, 1.8rem) clamp(1.3rem, 3vw, 2rem);
+  border-radius: var(--r-lg);
+  background: var(--sw-bg);
+  color: var(--sw-text);
+  border-left: 6px solid var(--sw-acc);
+  transition: transform .2s var(--ease), box-shadow .2s var(--ease);
+}
+.section-switch a:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.section-switch.to-triennio a { --sw-bg: #08172A; --sw-soft: #C6D2E1; --sw-acc: #D1FF61; }
+.section-switch .sw-kicker {
+  font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--sw-acc);
+}
+.section-switch h2 { margin-top: .3rem; font-size: clamp(1.4rem, 3vw, 1.8rem); }
+.section-switch p  { margin-top: .35rem; color: var(--sw-soft); max-width: 60ch; }
+.section-switch .sw-arrow {
+  width: 48px; height: 48px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--sw-acc); color: var(--sw-bg);
+  transition: transform .2s var(--ease);
+}
+.section-switch a:hover .sw-arrow { transform: translateX(4px); }
+.section-switch .sw-arrow svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

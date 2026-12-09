@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark" data-section="biennio">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I sistemi di numerazione · Biennio · TPSsssIT</title>
+<meta name="description" content="I sistemi di numerazione: basi e cifre, ripasso delle potenze, conversioni tra binario, quaternario, ottale, decimale ed esadecimale, somme e sottrazioni in binario.">
+<meta name="theme-color" content="#1A0F1F">
+<link rel="icon" href="../assets/img/favicon-biennio.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script src="../assets/js/theme.js"></script>
+<style>
+  /* --- stili locali: passaggi numerati, tabelle di conversione, conti in colonna --- */
+  .prose { --rosso: #FF6B6B; }
+  [data-theme="light"] .prose { --rosso: #C62828; }
+  .rosso { color: var(--rosso); font-weight: 700; }
+
+  /* passaggi numerati */
+  .prose ol.passi { list-style: none; padding: 0; counter-reset: passo; }
+  .prose ol.passi > li {
+    position: relative; counter-increment: passo;
+    padding-left: 2.6rem; margin-top: .7rem;
+  }
+  .prose ol.passi > li::before {
+    content: counter(passo);
+    position: absolute; left: 0; top: .05rem;
+    width: 1.75rem; height: 1.75rem; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--gold); color: var(--gold-ink);
+    font-family: var(--font-mono); font-size: .82rem; font-weight: 700;
+  }
+
+  /* tabella di conversione a quattro righe */
+  .prose table.conv { min-width: 0; width: auto; }
+  .prose table.conv th, .prose table.conv td { vertical-align: middle; }
+  .prose table.conv th[scope="row"] {
+    white-space: nowrap; font-weight: 700; color: var(--text);
+    background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+  .prose table.conv td { text-align: center; font-family: var(--font-mono); min-width: 6.5rem; }
+  .prose table.conv tr.cifre td { font-size: 1.25rem; font-weight: 700; color: var(--text); }
+  .prose table.conv small { display: block; font-size: .78rem; color: var(--muted); }
+  .somma {
+    margin-top: .8rem; padding: .7rem 1rem;
+    border-radius: var(--r); border: 1px dashed var(--border-strong);
+    font-family: var(--font-mono); font-size: .95rem; color: var(--text);
+  }
+
+  /* tabella delle divisioni */
+  .prose table.div td { font-family: var(--font-mono); }
+  .prose table.div td:last-child, .prose table.div th:last-child {
+    text-align: center; font-weight: 700; color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 9%, transparent);
+  }
+  .leggi { margin-top: .5rem; font-size: .9rem; color: var(--muted); }
+  .leggi b { color: var(--gold); }
+
+  /* conti in colonna: una griglia di cifre */
+  .calc {
+    margin-top: 1.1rem;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2rem 1.6rem; align-items: start;
+  }
+  @media (max-width: 680px) { .calc { grid-template-columns: minmax(0, 1fr); } }
+  .colcalc {
+    justify-self: start;
+    display: inline-grid;
+    grid-template-columns: repeat(var(--n), 2.1rem);
+    padding: 1rem 1.2rem 1.1rem;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface-2) 45%, transparent);
+    font-family: var(--font-mono);
+  }
+  .colcalc > div { display: contents; }
+  .colcalc i { font-style: normal; text-align: center; font-size: 1.55rem; line-height: 1.5; color: var(--text); }
+  .colcalc .cc-pos i { font-size: .74rem; line-height: 2; color: var(--muted); }
+  .colcalc .cc-mark i { font-size: 1.05rem; font-weight: 700; line-height: 1.35; color: var(--rosso); }
+  .colcalc .cc-res i { border-top: 2px solid var(--text); margin-top: .3rem; padding-top: .2rem; font-weight: 700; color: var(--gold); }
+  .colcalc .cc-res i:first-child { border-top-color: transparent; }
+  .colcalc s { text-decoration-color: var(--rosso); text-decoration-thickness: 2px; }
+  .prose ul.cc-steps { list-style: none; padding: 0; margin: 0; }
+  .prose ul.cc-steps li {
+    display: grid; grid-template-columns: 4rem 1fr; gap: .6rem;
+    margin: 0; padding: .45rem 0; border-bottom: 1px solid var(--border-soft);
+    font-size: .95rem;
+  }
+  .prose ul.cc-steps li > b:first-child { color: var(--gold); white-space: nowrap; }
+  .prova { margin-top: .8rem; text-align: center; color: var(--text-soft); }
+
+  /* schema "si passa dal decimale" */
+  .ponte {
+    margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem;
+    font-size: .95rem;
+  }
+  .ponte span {
+    padding: .5rem .9rem; border-radius: var(--r); border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .ponte span.dec { border-color: var(--gold); color: var(--text); font-weight: 700; }
+  .ponte em { font-style: normal; font-size: .82rem; color: var(--muted); text-align: center; }
+
+  /* convertitore */
+  .conv-form { display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: flex-end; }
+  .conv-form label { display: grid; gap: .3rem; font-size: .85rem; color: var(--muted); }
+  .conv-form input, .conv-form select {
+    padding: .5rem .7rem; border-radius: var(--r-sm);
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    font-family: var(--font-mono); font-size: 1rem;
+  }
+  .conv-form input { width: 11rem; text-transform: uppercase; }
+  #convOut > * + * { margin-top: .9rem; }
+  #convOut h4 { font-size: 1rem; margin-top: 1.2rem; }
+  #convOut .errore { color: var(--rosso); font-weight: 700; }
+</style>
+</head>
+<body class="page">
+
+<div class="read-progress"></div>
+<a class="skip-link" href="#main">Vai al contenuto</a>
+<div class="bg-aura" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="py-body" d="M20 8.2C13 8.2 8.5 10 8.5 13.5S13 17.5 16 17.5 23.5 18.6 23.5 22 19 26.8 12 26.8 5.5 25.5 5.5 25.5"/><ellipse class="py-head" cx="21.5" cy="8" rx="4.2" ry="3.3"/><circle class="py-eye" cx="22.6" cy="6.9" r="1"/><path class="py-tongue" d="M25.6 8.4h2.6l1.4-1.3M28.2 8.4l1.4 1.3"/></svg></span>
+      <span class="brand-text"><b>TPS<span class="hiss" aria-hidden="true"><i>s</i><i>s</i><i>s</i></span>IT</b><span class="section-tag">Biennio</span></span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="index.html" class="is-active">Biennio</a></li>
+      <li><a href="../index.html">Triennio</a></li>
+    </ul>
+    <div class="nav-tools">
+      <button class="theme-toggle" type="button" aria-label="Passa al tema chiaro" aria-pressed="false">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <button class="nav-burger" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="navLinks"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <section class="page-hero" style="padding-bottom:0">
+    <ul class="breadcrumb">
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="index.html">Biennio</a></li>
+      <li aria-current="page">I sistemi di numerazione</li>
+    </ul>
+    <h1>I sistemi di numerazione</h1>
+    <p class="lead">
+      Noi contiamo con dieci cifre, il computer con due. Qui impari a passare da una base
+      all'altra e a fare somme e sottrazioni in binario, con esempi svolti passo per passo.
+    </p>
+    <div class="stats-row">
+      <span class="stat-pill">Argomento <b>1</b></span>
+      <span class="stat-pill">Lettura <b>25</b> min</span>
+      <span class="stat-pill">Tipo <b>Teoria</b></span>
+    </div>
+  </section>
+
+  <div class="doc-layout">
+
+    <nav class="toc" id="toc" aria-label="Indice della dispensa">
+      <p class="toc-title">In questa dispensa</p>
+    </nav>
+
+    <article class="prose">
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">📖</span>
+        <p><b>Come usare questa dispensa</b>Leggila con calma e nell'ordine: ogni capitolo usa quello che hai imparato prima. In ogni capitolo trovi la spiegazione, gli esempi svolti passo per passo e i riquadri colorati con le cose più importanti. Quando hai finito, passa all'<a href="sistemi-di-numerazione-esercizi.html">esercitazione</a>: ci sono gli esercizi e le soluzioni per controllare da solo il tuo lavoro.</p>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>1 · Basi, cifre e come si conta</h2>
+      <p>
+        Noi contiamo usando 10 cifre: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9. Probabilmente è perché abbiamo
+        10 dita! Questo modo di contare si chiama <strong>sistema decimale</strong>, o <strong>in base 10</strong>.
+      </p>
+      <p>
+        Che cosa succede quando arriviamo a 9 e le cifre sono finite? Scriviamo 10: rimettiamo
+        <strong>0</strong> a destra e aggiungiamo un <strong>1</strong> a sinistra. Ricordati di questa
+        idea, perché funziona uguale in tutti i sistemi.
+      </p>
+
+      <h3>Che cos'è la base</h3>
+      <p>
+        La <strong>base</strong> di un sistema di numerazione è il numero di cifre che si possono usare.
+        Le cifre partono sempre da <strong>0</strong> e arrivano fino a <strong>base − 1</strong>.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nome</th><th>Base</th><th>Cifre che si possono usare</th><th>Esempio di numero</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Binario</strong></td><td>2</td><td><code>0 1</code></td><td>1011<sub>2</sub></td></tr>
+            <tr><td><strong>Quaternario</strong></td><td>4</td><td><code>0 1 2 3</code></td><td>312<sub>4</sub></td></tr>
+            <tr><td><strong>Ottale</strong></td><td>8</td><td><code>0 1 2 3 4 5 6 7</code></td><td>157<sub>8</sub></td></tr>
+            <tr><td><strong>Decimale</strong></td><td>10</td><td><code>0 1 2 3 4 5 6 7 8 9</code></td><td>2026<sub>10</sub></td></tr>
+            <tr><td><strong>Esadecimale</strong></td><td>16</td><td><code>0 1 2 3 4 5 6 7 8 9 A B C D E F</code></td><td>2AF<sub>16</sub></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <span class="ico" aria-hidden="true">✍️</span>
+        <p><b>Come si scrive la base</b>Per non confondersi, la base si scrive piccola, in basso a destra del numero (si chiama <strong>pedice</strong>): 11<sub>2</sub> è un numero binario, 11<sub>10</sub> è il nostro undici. Sono due numeri diversi! 11<sub>2</sub> vale 3.</p>
+      </div>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">🔤</span>
+        <p><b>Le lettere dell'esadecimale</b>In base 16 servono 16 cifre, ma noi ne abbiamo solo 10. Allora si usano le lettere: <strong>A = 10, B = 11, C = 12, D = 13, E = 14, F = 15</strong>.</p>
+      </div>
+
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">⚠️</span>
+        <p><b>Nessuna cifra può essere grande quanto la base</b>In un numero ottale non ci possono essere né 8 né 9; in un numero binario ci sono solo 0 e 1; in un quaternario solo 0, 1, 2 e 3. Quindi 128<sub>8</sub> e 1021<sub>2</sub> sono sbagliati: non esistono! È un buon controllo da fare sempre.</p>
+      </div>
+
+      <h3>Perché proprio il binario?</h3>
+      <p>
+        Il computer, dentro, è fatto di milioni di piccoli interruttori che possono stare solo in due
+        stati: acceso o spento, un po' come la pompa dell'irrigazione. Spento = 0, acceso = 1. Per
+        questo il computer "pensa" in binario. Ottale ed esadecimale servono a noi per scrivere i
+        numeri binari lunghi in modo più corto.
+      </p>
+
+      <h3>Come si conta nelle diverse basi</h3>
+      <p>
+        Guarda la tabella: in ogni base, quando le cifre finiscono, si rimette 0 e si aggiunge 1 a
+        sinistra, proprio come succede dopo il 9. In binario succede già dopo l'1: 0, 1, 10, 11, 100…
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Decimale</th><th>Binario</th><th>Quaternario</th><th>Ottale</th><th>Esadecimale</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+            <tr><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+            <tr><td>2</td><td>10</td><td>2</td><td>2</td><td>2</td></tr>
+            <tr><td>3</td><td>11</td><td>3</td><td>3</td><td>3</td></tr>
+            <tr><td>4</td><td>100</td><td>10</td><td>4</td><td>4</td></tr>
+            <tr><td>5</td><td>101</td><td>11</td><td>5</td><td>5</td></tr>
+            <tr><td>6</td><td>110</td><td>12</td><td>6</td><td>6</td></tr>
+            <tr><td>7</td><td>111</td><td>13</td><td>7</td><td>7</td></tr>
+            <tr><td>8</td><td>1000</td><td>20</td><td>10</td><td>8</td></tr>
+            <tr><td>9</td><td>1001</td><td>21</td><td>11</td><td>9</td></tr>
+            <tr><td>10</td><td>1010</td><td>22</td><td>12</td><td>A</td></tr>
+            <tr><td>11</td><td>1011</td><td>23</td><td>13</td><td>B</td></tr>
+            <tr><td>12</td><td>1100</td><td>30</td><td>14</td><td>C</td></tr>
+            <tr><td>13</td><td>1101</td><td>31</td><td>15</td><td>D</td></tr>
+            <tr><td>14</td><td>1110</td><td>32</td><td>16</td><td>E</td></tr>
+            <tr><td>15</td><td>1111</td><td>33</td><td>17</td><td>F</td></tr>
+            <tr><td>16</td><td>10000</td><td>100</td><td>20</td><td>10</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>I sistemi posizionali</h3>
+      <p>
+        Tutti questi sistemi sono <strong>posizionali</strong>: il valore di una cifra dipende dalla
+        posizione in cui si trova. Nel numero 333 i tre 3 sono uguali, ma valgono in modo diverso: il
+        primo vale 300, il secondo 30, il terzo 3. Su questa idea si basano tutte le conversioni che
+        impareremo.
+      </p>
+
+      <!-- ================================================================ -->
+      <h2>2 · Il ripasso delle potenze</h2>
+      <p>
+        Per le conversioni ci servono le potenze. Una potenza si scrive così: 2<sup>3</sup>. Il 2 è la
+        <strong>base</strong>, il 3 piccolo in alto è l'<strong>esponente</strong>, e vuol dire:
+        moltiplica il 2 per se stesso 3 volte.
+      </p>
+      <p class="somma">2<sup>3</sup> = 2 × 2 × 2 = 8 &nbsp;&nbsp;·&nbsp;&nbsp; 8<sup>2</sup> = 8 × 8 = 64 &nbsp;&nbsp;·&nbsp;&nbsp; 16<sup>2</sup> = 16 × 16 = 256</p>
+
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">📌</span>
+        <p><b>Due regole da non dimenticare mai</b>Qualsiasi numero elevato alla <strong>0</strong> fa sempre <strong>1</strong>: 2<sup>0</sup> = 1, 8<sup>0</sup> = 1, 16<sup>0</sup> = 1.<br>Qualsiasi numero elevato alla <strong>1</strong> fa <strong>se stesso</strong>: 2<sup>1</sup> = 2, 8<sup>1</sup> = 8, 16<sup>1</sup> = 16.</p>
+      </div>
+
+      <p>Ecco le potenze che useremo di più. Tienile a portata di mano mentre fai gli esercizi.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Base</th><th>alla 0</th><th>alla 1</th><th>alla 2</th><th>alla 3</th><th>alla 4</th><th>alla 5</th><th>alla 6</th><th>alla 7</th><th>alla 8</th><th>alla 9</th><th>alla 10</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">2</th><td>1</td><td>2</td><td>4</td><td>8</td><td>16</td><td>32</td><td>64</td><td>128</td><td>256</td><td>512</td><td>1024</td></tr>
+            <tr><th scope="row">4</th><td>1</td><td>4</td><td>16</td><td>64</td><td>256</td><td>1024</td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th scope="row">8</th><td>1</td><td>8</td><td>64</td><td>512</td><td>4096</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th scope="row">16</th><td>1</td><td>16</td><td>256</td><td>4096</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">💡</span>
+        <p><b>Trucco</b>Ogni potenza è uguale alla precedente moltiplicata per la base. Per il 2 basta raddoppiare: 1, 2, 4, 8, 16, 32, 64, 128… Per l'8: 1, 8, 64, 512… Così non devi ricordarle tutte a memoria.</p>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>3 · Da una base qualsiasi a decimale</h2>
+      <p>
+        Per trasformare un numero di qualsiasi base in un numero decimale usiamo una
+        <strong>tabella con quattro righe</strong>. Il metodo è sempre lo stesso, per tutte le basi.
+      </p>
+
+      <h3>Prima proviamo con un numero che conosciamo già</h3>
+      <p>
+        Facciamo la tabella con il numero decimale 352<sub>10</sub>. Le posizioni valgono
+        10<sup>0</sup> = 1 (le unità), 10<sup>1</sup> = 10 (le decine) e 10<sup>2</sup> = 100 (le centinaia).
+      </p>
+      <div class="table-wrap">
+        <table class="conv">
+          <tbody>
+            <tr class="cifre"><th scope="row">Numero</th><td>3</td><td>5</td><td>2</td></tr>
+            <tr><th scope="row">Posizione</th><td>2</td><td>1</td><td>0</td></tr>
+            <tr><th scope="row">Valore della posizione</th><td>10<sup>2</sup> = 100</td><td>10<sup>1</sup> = 10</td><td>10<sup>0</sup> = 1</td></tr>
+            <tr><th scope="row">Cifra × valore</th><td>3 × 100<small>= 300</small></td><td>5 × 10<small>= 50</small></td><td>2 × 1<small>= 2</small></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="somma">Somma: 300 + 50 + 2 = <strong>352</strong></p>
+      <p>
+        Torna proprio 352: le "unità, decine, centinaia" che conosci dalle elementari non sono altro
+        che le potenze del 10. Adesso facciamo esattamente la stessa cosa con le altre basi.
+      </p>
+
+      <h3>Il metodo della tabella</h3>
+      <ol class="passi">
+        <li><strong>Prima riga – il numero.</strong> Scrivi il numero, una cifra in ogni casella.</li>
+        <li><strong>Seconda riga – le posizioni.</strong> Sotto ogni cifra scrivi la sua posizione. Si parte <strong>da destra</strong> e si parte <strong>da 0</strong>: 0, 1, 2, 3… La posizione più a sinistra è sempre <em>numero di cifre − 1</em>.</li>
+        <li><strong>Terza riga – il valore della posizione.</strong> È la base elevata alla posizione: in binario 2<sup>0</sup>, 2<sup>1</sup>, 2<sup>2</sup>…; in ottale 8<sup>0</sup>, 8<sup>1</sup>, 8<sup>2</sup>…</li>
+        <li><strong>Quarta riga – la moltiplicazione.</strong> Moltiplica ogni cifra per il valore della sua posizione.</li>
+        <li><strong>La somma.</strong> Somma tutti i risultati della quarta riga: ecco il numero in decimale.</li>
+      </ol>
+
+      <h3>Esempio 1 – dal binario: 1101₂</h3>
+      <div class="table-wrap">
+        <table class="conv">
+          <tbody>
+            <tr class="cifre"><th scope="row">Numero</th><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+            <tr><th scope="row">Posizione</th><td>3</td><td>2</td><td>1</td><td>0</td></tr>
+            <tr><th scope="row">Valore della posizione</th><td>2<sup>3</sup> = 8</td><td>2<sup>2</sup> = 4</td><td>2<sup>1</sup> = 2</td><td>2<sup>0</sup> = 1</td></tr>
+            <tr><th scope="row">Cifra × valore</th><td>1 × 8<small>= 8</small></td><td>1 × 4<small>= 4</small></td><td>0 × 2<small>= 0</small></td><td>1 × 1<small>= 1</small></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="somma">Somma: 8 + 4 + 0 + 1 = 13 &nbsp;⟹&nbsp; <strong>1101<sub>2</sub> = 13<sub>10</sub></strong></p>
+
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">💡</span>
+        <p><b>Trucco per il binario</b>In binario le cifre sono solo 0 e 1, quindi la quarta riga è facilissima: dove c'è <strong>1</strong> prendi il valore della posizione, dove c'è <strong>0</strong> metti 0. Qui: 8 + 4 + 1 = 13.</p>
+      </div>
+
+      <h3>Esempio 2 – dall'ottale: 157₈</h3>
+      <div class="table-wrap">
+        <table class="conv">
+          <tbody>
+            <tr class="cifre"><th scope="row">Numero</th><td>1</td><td>5</td><td>7</td></tr>
+            <tr><th scope="row">Posizione</th><td>2</td><td>1</td><td>0</td></tr>
+            <tr><th scope="row">Valore della posizione</th><td>8<sup>2</sup> = 64</td><td>8<sup>1</sup> = 8</td><td>8<sup>0</sup> = 1</td></tr>
+            <tr><th scope="row">Cifra × valore</th><td>1 × 64<small>= 64</small></td><td>5 × 8<small>= 40</small></td><td>7 × 1<small>= 7</small></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="somma">Somma: 64 + 40 + 7 = 111 &nbsp;⟹&nbsp; <strong>157<sub>8</sub> = 111<sub>10</sub></strong></p>
+
+      <h3>Esempio 3 – dall'esadecimale: 2AF₁₆</h3>
+      <p>Quando nel numero ci sono delle lettere, prima di moltiplicare sostituisci ogni lettera con il suo valore: A = 10, F = 15.</p>
+      <div class="table-wrap">
+        <table class="conv">
+          <tbody>
+            <tr class="cifre"><th scope="row">Numero</th><td>2</td><td>A<small>= 10</small></td><td>F<small>= 15</small></td></tr>
+            <tr><th scope="row">Posizione</th><td>2</td><td>1</td><td>0</td></tr>
+            <tr><th scope="row">Valore della posizione</th><td>16<sup>2</sup> = 256</td><td>16<sup>1</sup> = 16</td><td>16<sup>0</sup> = 1</td></tr>
+            <tr><th scope="row">Cifra × valore</th><td>2 × 256<small>= 512</small></td><td>10 × 16<small>= 160</small></td><td>15 × 1<small>= 15</small></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="somma">Somma: 512 + 160 + 15 = 687 &nbsp;⟹&nbsp; <strong>2AF<sub>16</sub> = 687<sub>10</sub></strong></p>
+
+      <h3>Esempio 4 – dal quaternario: 3021₄</h3>
+      <div class="table-wrap">
+        <table class="conv">
+          <tbody>
+            <tr class="cifre"><th scope="row">Numero</th><td>3</td><td>0</td><td>2</td><td>1</td></tr>
+            <tr><th scope="row">Posizione</th><td>3</td><td>2</td><td>1</td><td>0</td></tr>
+            <tr><th scope="row">Valore della posizione</th><td>4<sup>3</sup> = 64</td><td>4<sup>2</sup> = 16</td><td>4<sup>1</sup> = 4</td><td>4<sup>0</sup> = 1</td></tr>
+            <tr><th scope="row">Cifra × valore</th><td>3 × 64<small>= 192</small></td><td>0 × 16<small>= 0</small></td><td>2 × 4<small>= 8</small></td><td>1 × 1<small>= 1</small></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="somma">Somma: 192 + 0 + 8 + 1 = 201 &nbsp;⟹&nbsp; <strong>3021<sub>4</sub> = 201<sub>10</sub></strong></p>
+
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">🚫</span>
+        <div class="cbody">
+          <p><b>Gli errori più frequenti</b></p>
+          <ul>
+            <li>Numerare le posizioni partendo da sinistra: si parte sempre da <strong>destra</strong>!</li>
+            <li>Partire da 1 invece che da <strong>0</strong>.</li>
+            <li>Scambiare base ed esponente: è base<sup>posizione</sup> (2<sup>3</sup> = 8), non posizione<sup>base</sup> (3<sup>2</sup> = 9).</li>
+            <li>Dimenticare che 2<sup>0</sup>, 8<sup>0</sup>, 16<sup>0</sup> valgono <strong>1</strong> e non 0.</li>
+            <li>In esadecimale, moltiplicare la lettera invece del suo valore.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>4 · Da decimale a un'altra base</h2>
+      <p>
+        Per fare il contrario, cioè passare da un numero decimale a un'altra base, usiamo le
+        <strong>divisioni con il resto</strong>: dividiamo il numero per la base, poi dividiamo il
+        quoziente per la base, e così via.
+      </p>
+
+      <h3>Il metodo delle divisioni</h3>
+      <ol class="passi">
+        <li><strong>Dividi</strong> il numero per la base.</li>
+        <li><strong>Trova il quoziente</strong>: quante volte la base ci sta nel numero. Se fai la divisione e il risultato ha la virgola, tieni solo la parte prima della virgola.</li>
+        <li><strong>Trova il resto</strong> con questo calcolo: <code>resto = numero − quoziente × base</code>.</li>
+        <li>Il quoziente diventa il nuovo numero da dividere: <strong>torna al passo 1</strong>.</li>
+        <li>Ti fermi quando il quoziente è <strong>0</strong>.</li>
+        <li><strong>Leggi i resti dal basso verso l'alto</strong>: quello è il numero nella nuova base.</li>
+      </ol>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">🤔</span>
+        <p><b>Perché calcoliamo il resto in questo modo?</b>In binario il resto è facile: può essere solo 0 o 1 (0 se il numero è pari, 1 se è dispari). Nelle altre basi invece il resto può essere tanti numeri diversi, e indovinarlo è difficile. Con il calcolo <code>numero − quoziente × base</code> non si sbaglia mai: togli dal numero la parte che "ci sta" nella divisione, e quello che avanza è il resto.<br>Esempio: 45 : 8. L'8 ci sta 5 volte (5 × 8 = 40; 6 × 8 = 48 è troppo). Quoziente 5, resto = 45 − 5 × 8 = 45 − 40 = 5.</p>
+      </div>
+
+      <h3>Esempio 1 – in binario: 13₁₀</h3>
+      <div class="table-wrap">
+        <table class="div">
+          <thead><tr><th>Divisione</th><th>Quoziente</th><th>Calcolo del resto</th><th>Resto</th></tr></thead>
+          <tbody>
+            <tr><td>13 : 2</td><td>6</td><td>13 − 6 × 2 = 13 − 12 = 1</td><td>1</td></tr>
+            <tr><td>6 : 2</td><td>3</td><td>6 − 3 × 2 = 6 − 6 = 0</td><td>0</td></tr>
+            <tr><td>3 : 2</td><td>1</td><td>3 − 1 × 2 = 3 − 2 = 1</td><td>1</td></tr>
+            <tr><td>1 : 2</td><td>0</td><td>1 − 0 × 2 = 1 − 0 = 1</td><td>1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="leggi"><b>↑</b> leggi i resti dal basso verso l'alto</p>
+      <p class="somma">Risultato: <strong>13<sub>10</sub> = 1101<sub>2</sub></strong></p>
+      <p>Controllo veloce: 13 è dispari, quindi il primo resto è 1; 6 è pari, quindi resto 0; e così via.</p>
+
+      <h3>Esempio 2 – in ottale: 111₁₀</h3>
+      <div class="table-wrap">
+        <table class="div">
+          <thead><tr><th>Divisione</th><th>Quoziente</th><th>Calcolo del resto</th><th>Resto</th></tr></thead>
+          <tbody>
+            <tr><td>111 : 8</td><td>13</td><td>111 − 13 × 8 = 111 − 104 = 7</td><td>7</td></tr>
+            <tr><td>13 : 8</td><td>1</td><td>13 − 1 × 8 = 13 − 8 = 5</td><td>5</td></tr>
+            <tr><td>1 : 8</td><td>0</td><td>1 − 0 × 8 = 1 − 0 = 1</td><td>1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="leggi"><b>↑</b> leggi i resti dal basso verso l'alto</p>
+      <p class="somma">Risultato: <strong>111<sub>10</sub> = 157<sub>8</sub></strong></p>
+
+      <h3>Esempio 3 – in esadecimale: 687₁₀</h3>
+      <p>Quando un resto è 10 o più, va scritto con la sua lettera: 10 = A, 11 = B, 12 = C, 13 = D, 14 = E, 15 = F.</p>
+      <div class="table-wrap">
+        <table class="div">
+          <thead><tr><th>Divisione</th><th>Quoziente</th><th>Calcolo del resto</th><th>Resto</th></tr></thead>
+          <tbody>
+            <tr><td>687 : 16</td><td>42</td><td>687 − 42 × 16 = 687 − 672 = 15</td><td>15 → F</td></tr>
+            <tr><td>42 : 16</td><td>2</td><td>42 − 2 × 16 = 42 − 32 = 10</td><td>10 → A</td></tr>
+            <tr><td>2 : 16</td><td>0</td><td>2 − 0 × 16 = 2 − 0 = 2</td><td>2</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="leggi"><b>↑</b> leggi i resti dal basso verso l'alto</p>
+      <p class="somma">Risultato: <strong>687<sub>10</sub> = 2AF<sub>16</sub></strong></p>
+
+      <h3>Esempio 4 – in quaternario: 201₁₀</h3>
+      <div class="table-wrap">
+        <table class="div">
+          <thead><tr><th>Divisione</th><th>Quoziente</th><th>Calcolo del resto</th><th>Resto</th></tr></thead>
+          <tbody>
+            <tr><td>201 : 4</td><td>50</td><td>201 − 50 × 4 = 201 − 200 = 1</td><td>1</td></tr>
+            <tr><td>50 : 4</td><td>12</td><td>50 − 12 × 4 = 50 − 48 = 2</td><td>2</td></tr>
+            <tr><td>12 : 4</td><td>3</td><td>12 − 3 × 4 = 12 − 12 = 0</td><td>0</td></tr>
+            <tr><td>3 : 4</td><td>0</td><td>3 − 0 × 4 = 3 − 0 = 3</td><td>3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="leggi"><b>↑</b> leggi i resti dal basso verso l'alto</p>
+      <p class="somma">Risultato: <strong>201<sub>10</sub> = 3021<sub>4</sub></strong></p>
+
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">🔎</span>
+        <p><b>Controlla sempre il resto</b>Il resto deve essere sempre <strong>più piccolo della base</strong>: in binario 0 o 1, in ottale da 0 a 7, in esadecimale da 0 a 15. Se ti viene uguale o più grande della base, hai sbagliato il quoziente: era più grande.</p>
+      </div>
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">✅</span>
+        <p><b>La prova</b>Hai un dubbio? Riconverti il risultato in decimale con il metodo della tabella (capitolo 3). Se torna il numero di partenza, è giusto. Per esempio 2AF<sub>16</sub> = 512 + 160 + 15 = 687 ✓</p>
+      </div>
+      <div class="callout warn">
+        <span class="ico" aria-hidden="true">⚠️</span>
+        <p><b>Errore classico</b>Leggere i resti dall'alto verso il basso. Il <strong>primo</strong> resto che trovi è la cifra più a <strong>destra</strong> del risultato; l'<strong>ultimo</strong> resto è la cifra più a <strong>sinistra</strong>.</p>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>5 · Tra due basi non decimali</h2>
+      <p>
+        E se dobbiamo passare, per esempio, dall'ottale all'esadecimale? Nessun metodo nuovo:
+        <strong>passiamo sempre dal decimale</strong>, usando i due metodi che conosci già.
+      </p>
+      <div class="ponte" aria-label="Base di partenza, poi metodo della tabella, poi decimale, poi metodo delle divisioni, poi base di arrivo">
+        <span>base di partenza</span><em>→ metodo della<br>tabella →</em><span class="dec">decimale</span><em>→ metodo delle<br>divisioni →</em><span>base di arrivo</span>
+      </div>
+
+      <h3>Esempio: 157₈ in esadecimale</h3>
+      <p><strong>Passo 1 – dall'ottale al decimale (tabella)</strong></p>
+      <div class="table-wrap">
+        <table class="conv">
+          <tbody>
+            <tr class="cifre"><th scope="row">Numero</th><td>1</td><td>5</td><td>7</td></tr>
+            <tr><th scope="row">Posizione</th><td>2</td><td>1</td><td>0</td></tr>
+            <tr><th scope="row">Valore della posizione</th><td>8<sup>2</sup> = 64</td><td>8<sup>1</sup> = 8</td><td>8<sup>0</sup> = 1</td></tr>
+            <tr><th scope="row">Cifra × valore</th><td>1 × 64<small>= 64</small></td><td>5 × 8<small>= 40</small></td><td>7 × 1<small>= 7</small></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="somma">Somma: 64 + 40 + 7 = 111 &nbsp;⟹&nbsp; <strong>157<sub>8</sub> = 111<sub>10</sub></strong></p>
+
+      <p><strong>Passo 2 – dal decimale all'esadecimale (divisioni)</strong></p>
+      <div class="table-wrap">
+        <table class="div">
+          <thead><tr><th>Divisione</th><th>Quoziente</th><th>Calcolo del resto</th><th>Resto</th></tr></thead>
+          <tbody>
+            <tr><td>111 : 16</td><td>6</td><td>111 − 6 × 16 = 111 − 96 = 15</td><td>15 → F</td></tr>
+            <tr><td>6 : 16</td><td>0</td><td>6 − 0 × 16 = 6 − 0 = 6</td><td>6</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="leggi"><b>↑</b> leggi i resti dal basso verso l'alto</p>
+      <p class="somma">Risultato: 111<sub>10</sub> = 6F<sub>16</sub>. Quindi <strong>157<sub>8</sub> = 111<sub>10</sub> = 6F<sub>16</sub></strong></p>
+
+      <h3>Un altro esempio: 1101₂ in quaternario</h3>
+      <p><strong>Passo 1:</strong> con la tabella, 1101<sub>2</sub> = 8 + 4 + 0 + 1 = 13<sub>10</sub> (l'abbiamo già fatto nel capitolo 3).</p>
+      <p><strong>Passo 2:</strong> con le divisioni per 4:</p>
+      <div class="table-wrap">
+        <table class="div">
+          <thead><tr><th>Divisione</th><th>Quoziente</th><th>Calcolo del resto</th><th>Resto</th></tr></thead>
+          <tbody>
+            <tr><td>13 : 4</td><td>3</td><td>13 − 3 × 4 = 13 − 12 = 1</td><td>1</td></tr>
+            <tr><td>3 : 4</td><td>0</td><td>3 − 0 × 4 = 3 − 0 = 3</td><td>3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="leggi"><b>↑</b> leggi i resti dal basso verso l'alto</p>
+      <p class="somma">Risultato: <strong>13<sub>10</sub> = 31<sub>4</sub></strong></p>
+
+      <div class="callout">
+        <span class="ico" aria-hidden="true">🚉</span>
+        <p><b>Ricorda</b>Il decimale è come una stazione dove si cambia treno: da qualsiasi base si arriva al decimale con la <strong>tabella</strong>, e dal decimale si riparte verso qualsiasi base con le <strong>divisioni</strong>.</p>
+      </div>
+
+      <h3>Prova tu: il convertitore passo passo</h3>
+      <p>Scrivi un numero, scegli la base di partenza e quella di arrivo: il convertitore ti mostra la tabella e le divisioni, proprio come le faresti sul quaderno. Usalo per <strong>controllare</strong> i tuoi conti, non per farli al posto tuo!</p>
+      <div class="demo" id="convertitore">
+        <div class="demo-head">Convertitore con i passaggi</div>
+        <div class="demo-stage">
+          <form class="conv-form" id="convForm" onsubmit="return false">
+            <label>Numero<input id="convNum" value="2AF" autocomplete="off" spellcheck="false" maxlength="12"></label>
+            <label>Base di partenza
+              <select id="convDa"><option>2</option><option>4</option><option>8</option><option>10</option><option selected>16</option></select>
+            </label>
+            <label>Base di arrivo
+              <select id="convA"><option>2</option><option>4</option><option selected>8</option><option>10</option><option>16</option></select>
+            </label>
+          </form>
+          <div id="convOut" aria-live="polite"></div>
+        </div>
+        <div class="demo-controls">
+          <span class="demo-note">I passaggi si aggiornano mentre scrivi</span>
+        </div>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>6 · Le somme in binario</h2>
+      <p>
+        Le somme in binario si fanno <strong>in colonna</strong>, proprio come quelle che fai da sempre
+        in decimale: si parte da destra e si va verso sinistra, colonna per colonna, con il
+        <strong>riporto</strong>.
+      </p>
+
+      <h3>Ripassiamo il riporto in decimale</h3>
+      <p>
+        58<sub>10</sub> + 27<sub>10</sub>: nelle unità 8 + 7 = 15. Siccome 15 è 10 o più, scrivo 5 e
+        riporto 1 nella colonna delle decine. Nelle decine: 5 + 2 + 1 di riporto = 8. Risultato: 85.
+      </p>
+      <p>
+        In decimale si fa il riporto quando si arriva a <strong>10</strong>. In binario si fa il riporto
+        quando si arriva a <strong>2</strong>, perché in binario il 2 si scrive 10.
+      </p>
+
+      <h3>Le regole della somma in binario</h3>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr><th scope="row"><code>0 + 0</code></th><td>= 0</td><td>scrivo 0</td></tr>
+            <tr><th scope="row"><code>0 + 1</code></th><td>= 1</td><td>scrivo 1</td></tr>
+            <tr><th scope="row"><code>1 + 0</code></th><td>= 1</td><td>scrivo 1</td></tr>
+            <tr><th scope="row"><code>1 + 1</code></th><td>= 10 (cioè 2)</td><td>scrivo <strong>0</strong> e riporto <span class="rosso">1</span></td></tr>
+            <tr><th scope="row"><code>1 + 1 + 1</code></th><td>= 11 (cioè 3)</td><td>scrivo <strong>1</strong> e riporto <span class="rosso">1</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">💡</span>
+        <p><b>Trucco: conta gli 1 nella colonna</b>Conta quanti 1 ci sono nella colonna, riporto compreso: <strong>nessuno</strong> → scrivo 0 · <strong>uno</strong> → scrivo 1 · <strong>due</strong> → scrivo 0 e riporto 1 · <strong>tre</strong> → scrivo 1 e riporto 1.</p>
+      </div>
+
+      <h3>Esempio 1: 1011₂ + 110₂</h3>
+      <p>
+        Metti i numeri uno sotto l'altro <strong>allineati a destra</strong> (se vuoi, aggiungi degli 0
+        davanti al numero più corto). Il riporto si scrive in <span class="rosso">rosso</span>, piccolo,
+        sopra la colonna successiva.
+      </p>
+      <div class="calc">
+        <div class="colcalc" style="--n:6" role="img" aria-label="Somma in colonna: 1011 più 0110 uguale 10001, con i riporti sopra le posizioni 2, 3 e 4">
+          <div class="cc-pos"><i>pos.</i><i>4</i><i>3</i><i>2</i><i>1</i><i>0</i></div>
+          <div class="cc-mark"><i></i><i>1</i><i>1</i><i>1</i><i></i><i></i></div>
+          <div><i></i><i></i><i>1</i><i>0</i><i>1</i><i>1</i></div>
+          <div><i>+</i><i></i><i>0</i><i>1</i><i>1</i><i>0</i></div>
+          <div class="cc-res"><i></i><i>1</i><i>0</i><i>0</i><i>0</i><i>1</i></div>
+        </div>
+        <ul class="cc-steps">
+          <li><b>Pos. 0</b><span>1 + 0 = 1 → scrivo <strong>1</strong></span></li>
+          <li><b>Pos. 1</b><span>1 + 1 = 2, cioè 10 → scrivo <strong>0</strong> e riporto <span class="rosso">1</span></span></li>
+          <li><b>Pos. 2</b><span>0 + 1 + <span class="rosso">1</span> (riporto) = 2, cioè 10 → scrivo <strong>0</strong> e riporto <span class="rosso">1</span></span></li>
+          <li><b>Pos. 3</b><span>1 + 0 + <span class="rosso">1</span> (riporto) = 2, cioè 10 → scrivo <strong>0</strong> e riporto <span class="rosso">1</span></span></li>
+          <li><b>Pos. 4</b><span>c'è solo il riporto <span class="rosso">1</span> → scrivo <strong>1</strong></span></li>
+        </ul>
+      </div>
+      <p class="prova">Prova: 1011<sub>2</sub> = 11, 110<sub>2</sub> = 6, 10001<sub>2</sub> = 17. E infatti 11 + 6 = 17 ✓</p>
+
+      <h3>Esempio 2: 1111₂ + 111₂</h3>
+      <p>Qui compare anche il caso 1 + 1 + 1.</p>
+      <div class="calc">
+        <div class="colcalc" style="--n:6" role="img" aria-label="Somma in colonna: 1111 più 0111 uguale 10110, con i riporti sopra le posizioni da 1 a 4">
+          <div class="cc-pos"><i>pos.</i><i>4</i><i>3</i><i>2</i><i>1</i><i>0</i></div>
+          <div class="cc-mark"><i></i><i>1</i><i>1</i><i>1</i><i>1</i><i></i></div>
+          <div><i></i><i></i><i>1</i><i>1</i><i>1</i><i>1</i></div>
+          <div><i>+</i><i></i><i>0</i><i>1</i><i>1</i><i>1</i></div>
+          <div class="cc-res"><i></i><i>1</i><i>0</i><i>1</i><i>1</i><i>0</i></div>
+        </div>
+        <ul class="cc-steps">
+          <li><b>Pos. 0</b><span>1 + 1 = 2, cioè 10 → scrivo <strong>0</strong> e riporto <span class="rosso">1</span></span></li>
+          <li><b>Pos. 1</b><span>1 + 1 + <span class="rosso">1</span> (riporto) = 3, cioè 11 → scrivo <strong>1</strong> e riporto <span class="rosso">1</span></span></li>
+          <li><b>Pos. 2</b><span>1 + 1 + <span class="rosso">1</span> (riporto) = 3, cioè 11 → scrivo <strong>1</strong> e riporto <span class="rosso">1</span></span></li>
+          <li><b>Pos. 3</b><span>1 + 0 + <span class="rosso">1</span> (riporto) = 2, cioè 10 → scrivo <strong>0</strong> e riporto <span class="rosso">1</span></span></li>
+          <li><b>Pos. 4</b><span>c'è solo il riporto <span class="rosso">1</span> → scrivo <strong>1</strong></span></li>
+        </ul>
+      </div>
+      <p class="prova">Prova: 15 + 7 = 22 e 10110<sub>2</sub> = 16 + 4 + 2 = 22 ✓</p>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">🧐</span>
+        <p><b>Per i più curiosi: la somma nelle altre basi</b>La regola è la stessa in tutte le basi: se la somma di una colonna arriva alla base o la supera, scrivi <em>somma − base</em> e riporta 1. Esempio in ottale, 57<sub>8</sub> + 26<sub>8</sub>: 7 + 6 = 13, che è più di 8 → scrivo 13 − 8 = 5 e riporto 1; poi 5 + 2 + 1 = 8 → scrivo 0 e riporto 1. Risultato: 105<sub>8</sub>.</p>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>7 · Le sottrazioni in binario</h2>
+      <p>
+        Anche le sottrazioni si fanno in colonna, da destra verso sinistra. In questa dispensa il
+        primo numero è sempre più grande (o uguale) del secondo.
+      </p>
+
+      <h3>Ripassiamo il prestito in decimale</h3>
+      <p>
+        52<sub>10</sub> − 17<sub>10</sub>: nelle unità 2 − 7 non si può. Allora il 5 presta 1 decina: il
+        5 diventa 4 e il 2 diventa 12. Adesso 12 − 7 = 5 e 4 − 1 = 3. Risultato: 35.
+      </p>
+      <p>
+        In decimale il prestito vale <strong>10</strong>. In binario il prestito vale <strong>2</strong>,
+        perché un 1 in una posizione vale il doppio di un 1 nella posizione alla sua destra.
+      </p>
+
+      <h3>Le regole della sottrazione in binario</h3>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr><th scope="row"><code>0 − 0</code></th><td>= 0</td></tr>
+            <tr><th scope="row"><code>1 − 0</code></th><td>= 1</td></tr>
+            <tr><th scope="row"><code>1 − 1</code></th><td>= 0</td></tr>
+            <tr><th scope="row"><code>0 − 1</code></th><td><strong>non si può</strong>: serve il prestito</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Come si chiede il prestito</h3>
+      <p>Quando trovi <strong>0 − 1</strong>, chiedi il prestito alla cifra <strong>subito a sinistra</strong>, che deve essere un 1:</p>
+      <ul>
+        <li>l'<strong>1</strong> che presta si cancella e diventa <span class="rosso">0</span>;</li>
+        <li>lo <strong>0</strong> che riceve si cancella e diventa <span class="rosso">2</span>;</li>
+        <li>adesso fai <strong>2 − 1 = 1</strong>.</li>
+      </ul>
+      <p>Le nuove cifre si scrivono in <span class="rosso">rosso</span> <strong>sopra</strong> quelle cancellate, così non ti perdi.</p>
+
+      <h3>Esempio 1: 1110₂ − 101₂ (un prestito)</h3>
+      <div class="calc">
+        <div class="colcalc" style="--n:5" role="img" aria-label="Sottrazione in colonna: 1110 meno 0101 uguale 1001, con un prestito dalla posizione 1 alla posizione 0">
+          <div class="cc-pos"><i>pos.</i><i>3</i><i>2</i><i>1</i><i>0</i></div>
+          <div class="cc-mark"><i></i><i></i><i></i><i>0</i><i>2</i></div>
+          <div><i></i><i>1</i><i>1</i><i><s>1</s></i><i><s>0</s></i></div>
+          <div><i>−</i><i>0</i><i>1</i><i>0</i><i>1</i></div>
+          <div class="cc-res"><i></i><i>1</i><i>0</i><i>0</i><i>1</i></div>
+        </div>
+        <ul class="cc-steps">
+          <li><b>Pos. 0</b><span>0 − 1 non si può → prestito dalla pos. 1: il suo 1 diventa <span class="rosso">0</span>, il mio 0 diventa <span class="rosso">2</span>. Ora 2 − 1 = <strong>1</strong></span></li>
+          <li><b>Pos. 1</b><span>In alto ora c'è <span class="rosso">0</span> (era 1, ma ha prestato). 0 − 0 = <strong>0</strong></span></li>
+          <li><b>Pos. 2</b><span>1 − 1 = <strong>0</strong></span></li>
+          <li><b>Pos. 3</b><span>1 − 0 = <strong>1</strong></span></li>
+        </ul>
+      </div>
+      <p class="prova">Prova: 14 − 5 = 9 e 1001<sub>2</sub> = 8 + 1 = 9 ✓</p>
+
+      <h3>Esempio 2: 1101₂ − 110₂ (due prestiti)</h3>
+      <p>Qui una cifra presta e subito dopo deve chiedere lei il prestito: in posizione 2 l'1 diventa 0 (perché presta), poi riceve il prestito e diventa 2.</p>
+      <div class="calc">
+        <div class="colcalc" style="--n:5" role="img" aria-label="Sottrazione in colonna: 1101 meno 0110 uguale 0111, con due prestiti">
+          <div class="cc-pos"><i>pos.</i><i>3</i><i>2</i><i>1</i><i>0</i></div>
+          <div class="cc-mark"><i></i><i></i><i>2</i><i></i><i></i></div>
+          <div class="cc-mark"><i></i><i>0</i><i><s>0</s></i><i>2</i><i></i></div>
+          <div><i></i><i><s>1</s></i><i><s>1</s></i><i><s>0</s></i><i>1</i></div>
+          <div><i>−</i><i>0</i><i>1</i><i>1</i><i>0</i></div>
+          <div class="cc-res"><i></i><i>0</i><i>1</i><i>1</i><i>1</i></div>
+        </div>
+        <ul class="cc-steps">
+          <li><b>Pos. 0</b><span>1 − 0 = <strong>1</strong></span></li>
+          <li><b>Pos. 1</b><span>0 − 1 non si può → prestito dalla pos. 2: il suo 1 diventa <span class="rosso">0</span>, il mio 0 diventa <span class="rosso">2</span>. Ora 2 − 1 = <strong>1</strong></span></li>
+          <li><b>Pos. 2</b><span>In alto ora c'è <span class="rosso">0</span> (era 1, ma ha prestato). 0 − 1 non si può → prestito dalla pos. 3: il suo 1 diventa <span class="rosso">0</span>, il mio 0 diventa <span class="rosso">2</span>. Ora 2 − 1 = <strong>1</strong></span></li>
+          <li><b>Pos. 3</b><span>In alto ora c'è <span class="rosso">0</span> (era 1, ma ha prestato). 0 − 0 = <strong>0</strong></span></li>
+        </ul>
+      </div>
+      <p class="prova">Prova: 13 − 6 = 7 e 111<sub>2</sub> = 4 + 2 + 1 = 7 ✓</p>
+
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">✅</span>
+        <p><b>La prova della sottrazione</b>Puoi controllare in due modi: <strong>convertendo tutto in decimale</strong>, oppure facendo la <strong>somma</strong> risultato + secondo numero: deve tornare il primo numero. Esempio: 1001<sub>2</sub> + 101<sub>2</sub> = 1110<sub>2</sub> ✓</p>
+      </div>
+
+      <h3>La scala: quando a sinistra c'è uno 0</h3>
+      <p>A volte la cifra a sinistra è uno <strong>0</strong>, che non ha niente da prestare. Allora si fa la <strong>scala</strong>:</p>
+      <ol class="passi">
+        <li>Vai verso sinistra finché trovi il <strong>primo 1</strong>.</li>
+        <li>Quell'<strong>1</strong> diventa <span class="rosso">0</span>.</li>
+        <li>Ogni <strong>0</strong> che hai saltato diventa <span class="rosso">2</span>, poi presta 1 alla cifra alla sua destra e diventa <span class="rosso">1</span>.</li>
+        <li>Lo <strong>0</strong> che aveva chiesto il prestito diventa <span class="rosso">2</span>.</li>
+      </ol>
+      <p>Sopra gli 0 saltati si vede una piccola "scala" di numeri: 0 cancellato, 2 cancellato, 1.</p>
+
+      <h3>Esempio 3: 1000₂ − 1₂ (scala lunga)</h3>
+      <div class="calc">
+        <div class="colcalc" style="--n:5" role="img" aria-label="Sottrazione in colonna: 1000 meno 0001 uguale 0111, con la scala di prestiti">
+          <div class="cc-pos"><i>pos.</i><i>3</i><i>2</i><i>1</i><i>0</i></div>
+          <div class="cc-mark"><i></i><i></i><i>1</i><i>1</i><i></i></div>
+          <div class="cc-mark"><i></i><i>0</i><i><s>2</s></i><i><s>2</s></i><i>2</i></div>
+          <div><i></i><i><s>1</s></i><i><s>0</s></i><i><s>0</s></i><i><s>0</s></i></div>
+          <div><i>−</i><i>0</i><i>0</i><i>0</i><i>1</i></div>
+          <div class="cc-res"><i></i><i>0</i><i>1</i><i>1</i><i>1</i></div>
+        </div>
+        <ul class="cc-steps">
+          <li><b>Pos. 0</b><span>0 − 1 non si può, e a sinistra c'è 0 → <strong>scala</strong>: il primo 1 (pos. 3) diventa <span class="rosso">0</span>; gli 0 nelle posizioni 2 e 1 diventano <span class="rosso">2</span> e poi <span class="rosso">1</span>; il mio 0 diventa <span class="rosso">2</span>. Ora 2 − 1 = <strong>1</strong></span></li>
+          <li><b>Pos. 1</b><span>In alto ora c'è <span class="rosso">1</span> (dopo la scala). 1 − 0 = <strong>1</strong></span></li>
+          <li><b>Pos. 2</b><span>In alto ora c'è <span class="rosso">1</span> (dopo la scala). 1 − 0 = <strong>1</strong></span></li>
+          <li><b>Pos. 3</b><span>In alto ora c'è <span class="rosso">0</span> (era 1, ma ha prestato). 0 − 0 = <strong>0</strong></span></li>
+        </ul>
+      </div>
+      <p class="prova">Prova: 8 − 1 = 7 e 111<sub>2</sub> = 7 ✓</p>
+
+      <h3>Esempio 4: 10100₂ − 11₂</h3>
+      <div class="calc">
+        <div class="colcalc" style="--n:6" role="img" aria-label="Sottrazione in colonna: 10100 meno 00011 uguale 10001, con la scala di prestiti">
+          <div class="cc-pos"><i>pos.</i><i>4</i><i>3</i><i>2</i><i>1</i><i>0</i></div>
+          <div class="cc-mark"><i></i><i></i><i></i><i></i><i>1</i><i></i></div>
+          <div class="cc-mark"><i></i><i></i><i></i><i>0</i><i><s>2</s></i><i>2</i></div>
+          <div><i></i><i>1</i><i>0</i><i><s>1</s></i><i><s>0</s></i><i><s>0</s></i></div>
+          <div><i>−</i><i>0</i><i>0</i><i>0</i><i>1</i><i>1</i></div>
+          <div class="cc-res"><i></i><i>1</i><i>0</i><i>0</i><i>0</i><i>1</i></div>
+        </div>
+        <ul class="cc-steps">
+          <li><b>Pos. 0</b><span>0 − 1 non si può, e a sinistra c'è 0 → <strong>scala</strong>: il primo 1 (pos. 2) diventa <span class="rosso">0</span>; lo 0 in posizione 1 diventa <span class="rosso">2</span> e poi <span class="rosso">1</span>; il mio 0 diventa <span class="rosso">2</span>. Ora 2 − 1 = <strong>1</strong></span></li>
+          <li><b>Pos. 1</b><span>In alto ora c'è <span class="rosso">1</span> (dopo la scala). 1 − 1 = <strong>0</strong></span></li>
+          <li><b>Pos. 2</b><span>In alto ora c'è <span class="rosso">0</span> (era 1, ma ha prestato). 0 − 0 = <strong>0</strong></span></li>
+          <li><b>Pos. 3</b><span>0 − 0 = <strong>0</strong></span></li>
+          <li><b>Pos. 4</b><span>1 − 0 = <strong>1</strong></span></li>
+        </ul>
+      </div>
+      <p class="prova">Prova: 20 − 3 = 17 e 10001<sub>2</sub> = 16 + 1 = 17 ✓</p>
+
+      <!-- ================================================================ -->
+      <h2>8 · Riepilogo</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Cosa devo fare</th><th>Come si fa</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Da una base qualsiasi a decimale</strong></td><td>Tabella: numero · posizioni (da destra, partendo da 0) · valore della posizione (base<sup>posizione</sup>) · cifra × valore. Poi sommo tutto.</td></tr>
+            <tr><td><strong>Da decimale a un'altra base</strong></td><td>Divido per la base fino a quoziente 0. Resto = numero − quoziente × base. Leggo i resti dal basso verso l'alto.</td></tr>
+            <tr><td><strong>Tra due basi non decimali</strong></td><td>Passo dal decimale: base di partenza → decimale (tabella) → base di arrivo (divisioni).</td></tr>
+            <tr><td><strong>Somma in binario</strong></td><td>In colonna da destra. 1 + 1 = 10: scrivo 0 e riporto 1. 1 + 1 + 1 = 11: scrivo 1 e riporto 1.</td></tr>
+            <tr><td><strong>Sottrazione in binario</strong></td><td>In colonna da destra. 0 − 1: chiedo il prestito, l'1 a sinistra diventa 0 e il mio 0 diventa 2. Se a sinistra c'è 0 faccio la scala.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">📝</span>
+        <div class="cbody">
+          <p><b>Prima di consegnare</b></p>
+          <ul>
+            <li>Ho scritto la base a pedice?</li>
+            <li>Nel risultato ci sono solo cifre permesse?</li>
+            <li>Ho letto i resti dal basso verso l'alto?</li>
+            <li>Ho fatto la prova?</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Da ricordare</h2>
+      <ul>
+        <li>Le cifre vanno da <strong>0</strong> a <strong>base − 1</strong>.</li>
+        <li>A = 10, B = 11, C = 12, D = 13, E = 14, F = 15.</li>
+        <li>Qualsiasi numero elevato alla 0 fa <strong>1</strong>.</li>
+        <li>Le posizioni si contano <strong>da destra</strong> e <strong>da 0</strong>.</li>
+        <li>Il resto è sempre più piccolo della base.</li>
+        <li>In binario il riporto e il prestito valgono <strong>2</strong>.</li>
+      </ul>
+
+      <nav class="doc-nav" aria-label="Navigazione tra le dispense">
+        <a href="index.html">
+          <span class="dir">Indietro</span>
+          <span class="ttl">Tutti gli argomenti del biennio</span>
+        </a>
+        <a class="next" href="sistemi-di-numerazione-esercizi.html">
+          <span class="dir">Avanti</span>
+          <span class="ttl">Esercizi sui sistemi di numerazione &rarr;</span>
+        </a>
+      </nav>
+
+    </article>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-bottom" style="margin-top:0;border-top:0">
+    <span>Prof. Alessandro Olivieri · ITT U. Midossi</span>
+    <span><a href="index.html">Torna al biennio</a></span>
+  </div>
+</footer>
+
+<button class="to-top" type="button" aria-label="Torna in cima">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+<script src="../assets/js/app.js"></script>
+
+<!-- ================= CONVERTITORE PASSO PASSO ================= -->
+<script>
+(function () {
+  var num = document.getElementById('convNum');
+  var da  = document.getElementById('convDa');
+  var a   = document.getElementById('convA');
+  var out = document.getElementById('convOut');
+  if (!num || !out) return;
+
+  var CIFRE = '0123456789ABCDEF';
+  function sub(b) { return '<sub>' + b + '</sub>'; }
+
+  // Da base qualsiasi a decimale: la tabella a quattro righe
+  function tabella(s, base) {
+    var n = s.length, val = 0, prodotti = [];
+    var r1 = '', r2 = '', r3 = '', r4 = '';
+    for (var i = 0; i < n; i++) {
+      var c = s[i], v = CIFRE.indexOf(c), p = n - 1 - i, pot = Math.pow(base, p);
+      r1 += '<td>' + c + (v > 9 ? '<small>= ' + v + '</small>' : '') + '</td>';
+      r2 += '<td>' + p + '</td>';
+      r3 += '<td>' + base + '<sup>' + p + '</sup> = ' + pot + '</td>';
+      r4 += '<td>' + v + ' × ' + pot + '<small>= ' + (v * pot) + '</small></td>';
+      prodotti.push(v * pot); val += v * pot;
+    }
+    var html = '<h4>Da base ' + base + ' a decimale (tabella)</h4>' +
+      '<div class="table-wrap"><table class="conv"><tbody>' +
+      '<tr class="cifre"><th scope="row">Numero</th>' + r1 + '</tr>' +
+      '<tr><th scope="row">Posizione</th>' + r2 + '</tr>' +
+      '<tr><th scope="row">Valore della posizione</th>' + r3 + '</tr>' +
+      '<tr><th scope="row">Cifra × valore</th>' + r4 + '</tr>' +
+      '</tbody></table></div>' +
+      '<p class="somma">Somma: ' + prodotti.join(' + ') + ' = ' + val +
+      ' &nbsp;⟹&nbsp; <strong>' + s + sub(base) + ' = ' + val + sub(10) + '</strong></p>';
+    return { val: val, html: html };
+  }
+
+  // Da decimale a un'altra base: le divisioni
+  function divisioni(x, base) {
+    var righe = '', resti = [], q;
+    do {
+      q = Math.floor(x / base);
+      var r = x - q * base;
+      resti.push(CIFRE[r]);
+      righe += '<tr><td>' + x + ' : ' + base + '</td><td>' + q + '</td><td>' +
+        x + ' − ' + q + ' × ' + base + ' = ' + x + ' − ' + (q * base) + ' = ' + r + '</td><td>' +
+        (r > 9 ? r + ' → ' + CIFRE[r] : r) + '</td></tr>';
+      x = q;
+    } while (x > 0);
+    var ris = resti.reverse().join('');
+    var html = '<h4>Da decimale a base ' + base + ' (divisioni)</h4>' +
+      '<div class="table-wrap"><table class="div"><thead><tr><th>Divisione</th><th>Quoziente</th><th>Calcolo del resto</th><th>Resto</th></tr></thead><tbody>' +
+      righe + '</tbody></table></div>' +
+      '<p class="leggi"><b>↑</b> leggi i resti dal basso verso l\'alto</p>';
+    return { ris: ris, html: html };
+  }
+
+  function aggiorna() {
+    var s = num.value.trim().toUpperCase().replace(/^0+(?=.)/, '');
+    var b1 = +da.value, b2 = +a.value;
+    if (!s) { out.innerHTML = '<p class="demo-note">Scrivi un numero.</p>'; return; }
+    for (var i = 0; i < s.length; i++) {
+      var v = CIFRE.indexOf(s[i]);
+      if (v < 0 || v >= b1) {
+        out.innerHTML = '<p class="errore">La cifra «' + s[i].replace(/[<>&"]/g, '') + '» non esiste in base ' + b1 +
+          ': le cifre permesse vanno da 0 a ' + CIFRE[b1 - 1] + '.</p>';
+        return;
+      }
+    }
+    var html = '', dec;
+    if (b1 === 10) { dec = parseInt(s, 10); }
+    else { var t = tabella(s, b1); dec = t.val; html += t.html; }
+    if (dec > 999999) { out.innerHTML = '<p class="errore">Numero troppo grande per questo esercizio: prova con uno più piccolo.</p>'; return; }
+    var fin;
+    if (b2 === 10) { fin = String(dec); }
+    else if (b1 === b2) { fin = s; }
+    else { var d = divisioni(dec, b2); fin = d.ris; html += d.html; }
+    if (b1 === b2) html = '<p>Base di partenza e di arrivo sono uguali: il numero non cambia.</p>';
+    html += '<p class="somma">Risultato: <strong>' + s + sub(b1) + ' = ' + fin + sub(b2) + '</strong>' +
+      (b1 !== 10 && b2 !== 10 && b1 !== b2 ? ' &nbsp;(passando da ' + dec + sub(10) + ')' : '') + '</p>';
+    out.innerHTML = html;
+  }
+
+  [num, da, a].forEach(function (el) { el.addEventListener('input', aggiorna); el.addEventListener('change', aggiorna); });
+  aggiorna();
+})();
+</script>
+</body>
+</html>

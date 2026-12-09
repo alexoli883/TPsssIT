@@ -38,6 +38,24 @@
 
 window.DISPENSE = {
 
+  /* ======================== BIENNIO (cartella biennio/) ====================
+     Un solo elenco per tutto il biennio, senza distinzione tra primo e
+     secondo anno. I file vanno nella cartella biennio/. */
+
+  biennio: {
+    teoria: [
+      { num: '1', t: 'I sistemi di numerazione: conversioni tra basi, somme e sottrazioni in binario', f: 'sistemi-di-numerazione.html',
+        esercitazioni: [
+          { t: 'Esercizi sui sistemi di numerazione', f: 'sistemi-di-numerazione-esercizi.html' }
+        ]
+      },
+      { num: '2', t: 'La codifica dell\'informazione: immagini, colori, testo, audio e video', f: 'codifica-informazione.html' }
+    ],
+    laboratorio: []
+  },
+
+  /* ======================== TRIENNIO ======================================= */
+
   terzo: {
     teoria: [],
     laboratorio: []

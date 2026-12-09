@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark" data-section="biennio">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esercizi sui sistemi di numerazione · Biennio · TPSsssIT</title>
+<meta name="description" content="Esercitazione sui sistemi di numerazione: conversioni tra basi, somme e sottrazioni in binario. Con le soluzioni.">
+<meta name="theme-color" content="#1A0F1F">
+<link rel="icon" href="../assets/img/favicon-biennio.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/style.css">
+<script src="../assets/js/theme.js"></script>
+<style>
+  /* --- stili locali: elenchi degli esercizi e riquadri delle soluzioni --- */
+  .prose ol.items {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: .5rem 1.5rem; padding-left: 1.6rem;
+  }
+  .prose ol.items li { margin: 0; font-size: 1.05rem; }
+  .prose ol.items li::marker { color: var(--gold); font-weight: 700; }
+  .esercizio {
+    margin-top: 1rem;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--r);
+    background: color-mix(in srgb, var(--surface-2) 35%, transparent);
+    padding: 1.1rem 1.2rem;
+  }
+  .esercizio > * + * { margin-top: .7rem; }
+  .esercizio h3 { margin-top: 0; }
+  .prose .esercizio ol { margin-top: .5rem; }
+  .prose .esercizio ol li { margin-top: .35rem; }
+  .esercizio .sol { font-weight: 700; color: var(--text); }
+</style>
+</head>
+<body class="page">
+
+<div class="read-progress"></div>
+<a class="skip-link" href="#main">Vai al contenuto</a>
+<div class="bg-aura" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="py-body" d="M20 8.2C13 8.2 8.5 10 8.5 13.5S13 17.5 16 17.5 23.5 18.6 23.5 22 19 26.8 12 26.8 5.5 25.5 5.5 25.5"/><ellipse class="py-head" cx="21.5" cy="8" rx="4.2" ry="3.3"/><circle class="py-eye" cx="22.6" cy="6.9" r="1"/><path class="py-tongue" d="M25.6 8.4h2.6l1.4-1.3M28.2 8.4l1.4 1.3"/></svg></span>
+      <span class="brand-text"><b>TPS<span class="hiss" aria-hidden="true"><i>s</i><i>s</i><i>s</i></span>IT</b><span class="section-tag">Biennio</span></span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="index.html" class="is-active">Biennio</a></li>
+      <li><a href="../index.html">Triennio</a></li>
+    </ul>
+    <div class="nav-tools">
+      <button class="theme-toggle" type="button" aria-label="Passa al tema chiaro" aria-pressed="false">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <button class="nav-burger" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="navLinks"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <section class="page-hero" style="padding-bottom:0">
+    <ul class="breadcrumb">
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="index.html">Biennio</a></li>
+      <li aria-current="page">Esercizi sui sistemi di numerazione</li>
+    </ul>
+    <h1>Esercizi sui sistemi di numerazione</h1>
+    <p class="lead">Conversioni tra basi, somme e sottrazioni in binario. In fondo trovi le soluzioni per controllare da solo il tuo lavoro.</p>
+    <div class="stats-row">
+      <span class="stat-pill">Esercitazione della dispensa <b>1</b></span>
+      <span class="stat-pill">Esercizi <b>29</b></span>
+      <span class="stat-pill">Tipo <b>Teoria</b></span>
+    </div>
+  </section>
+
+  <div class="doc-layout">
+
+    <nav class="toc" id="toc" aria-label="Indice della scheda">
+      <p class="toc-title">In questa scheda</p>
+    </nav>
+
+    <article class="prose">
+
+      <div class="sheet-head">
+        <span>Nome e cognome</span><span>Classe</span><span>Data</span>
+      </div>
+
+      <div class="callout info">
+        <span class="ico" aria-hidden="true">💡</span>
+        <p><b>Come usare la scheda</b>Gli esercizi riprendono la dispensa <a href="sistemi-di-numerazione.html">«I sistemi di numerazione»</a>: se hai un dubbio sul procedimento, rileggi prima il capitolo corrispondente. Svolgi gli esercizi sul quaderno, con le tabelle come negli esempi, e per ogni esercizio fai anche la <strong>prova</strong>.</p>
+      </div>
+
+      <h2>Parte A · Converti in decimale</h2>
+      <section class="ex">
+        <h3><span class="ex-n">Parte A</span><span class="ex-sep"> · </span>Metodo della tabella</h3>
+        <p>Converti in base 10 con la tabella a quattro righe (capitolo 3).</p>
+        <ol class="items">
+          <li>1011<sub>2</sub></li>
+          <li>110010<sub>2</sub></li>
+          <li>11111<sub>2</sub></li>
+          <li>47<sub>8</sub></li>
+          <li>120<sub>8</sub></li>
+          <li>1A<sub>16</sub></li>
+          <li>FF<sub>16</sub></li>
+          <li>123<sub>4</sub></li>
+        </ol>
+      </section>
+
+      <h2>Parte B · Converti dal decimale</h2>
+      <section class="ex">
+        <h3><span class="ex-n">Parte B</span><span class="ex-sep"> · </span>Metodo delle divisioni</h3>
+        <p>Converti con le divisioni successive (capitolo 4). Ricordati di leggere i resti dal basso verso l'alto.</p>
+        <ol class="items">
+          <li>25<sub>10</sub> in binario</li>
+          <li>40<sub>10</sub> in binario</li>
+          <li>100<sub>10</sub> in ottale</li>
+          <li>75<sub>10</sub> in ottale</li>
+          <li>200<sub>10</sub> in esadecimale</li>
+          <li>300<sub>10</sub> in esadecimale</li>
+          <li>30<sub>10</sub> in quaternario</li>
+          <li>50<sub>10</sub> in quaternario</li>
+        </ol>
+      </section>
+
+      <h2>Parte C · Converti passando dal decimale</h2>
+      <section class="ex">
+        <h3><span class="ex-n">Parte C</span><span class="ex-sep"> · </span>Tabella e poi divisioni</h3>
+        <p>Prima porta il numero in decimale con la tabella, poi nella base di arrivo con le divisioni (capitolo 5).</p>
+        <ol class="items">
+          <li>35<sub>8</sub> in binario</li>
+          <li>2B<sub>16</sub> in ottale</li>
+          <li>1111<sub>2</sub> in esadecimale</li>
+          <li>33<sub>4</sub> in ottale</li>
+        </ol>
+      </section>
+
+      <h2>Parte D · Somme in binario</h2>
+      <section class="ex">
+        <h3><span class="ex-n">Parte D</span><span class="ex-sep"> · </span>In colonna, con il riporto</h3>
+        <p>Esegui le somme in colonna (capitolo 6) e fai la prova in decimale.</p>
+        <ol class="items">
+          <li>101<sub>2</sub> + 10<sub>2</sub></li>
+          <li>1011<sub>2</sub> + 101<sub>2</sub></li>
+          <li>1101<sub>2</sub> + 1011<sub>2</sub></li>
+          <li>10110<sub>2</sub> + 1111<sub>2</sub></li>
+        </ol>
+      </section>
+
+      <h2>Parte E · Sottrazioni in binario</h2>
+      <section class="ex">
+        <h3><span class="ex-n">Parte E</span><span class="ex-sep"> · </span>Attenzione ai prestiti e alle scale!</h3>
+        <p>Esegui le sottrazioni in colonna (capitolo 7) e fai la prova.</p>
+        <ol class="items">
+          <li>111<sub>2</sub> − 10<sub>2</sub></li>
+          <li>1011<sub>2</sub> − 110<sub>2</sub></li>
+          <li>1100<sub>2</sub> − 101<sub>2</sub></li>
+          <li>11010<sub>2</sub> − 1011<sub>2</sub></li>
+          <li>10000<sub>2</sub> − 1<sub>2</sub></li>
+        </ol>
+      </section>
+
+      <h2>Soluzioni</h2>
+
+      <div class="callout ok">
+        <span class="ico" aria-hidden="true">✅</span>
+        <p><b>Prima prova da solo</b>Guarda le soluzioni solo dopo aver svolto gli esercizi. Se un risultato non torna, rifai i passaggi con calma e confrontali con gli esempi della dispensa. Per le conversioni puoi anche usare il <a href="sistemi-di-numerazione.html#convertitore">convertitore passo passo</a>.</p>
+      </div>
+
+      <div class="esercizio">
+        <h3>A · In decimale</h3>
+        <ol>
+          <li>1011<sub>2</sub> = 8 + 0 + 2 + 1 = <span class="sol">11</span></li>
+          <li>110010<sub>2</sub> = 32 + 16 + 0 + 0 + 2 + 0 = <span class="sol">50</span></li>
+          <li>11111<sub>2</sub> = 16 + 8 + 4 + 2 + 1 = <span class="sol">31</span></li>
+          <li>47<sub>8</sub> = 32 + 7 = <span class="sol">39</span></li>
+          <li>120<sub>8</sub> = 64 + 16 + 0 = <span class="sol">80</span></li>
+          <li>1A<sub>16</sub> = 16 + 10 = <span class="sol">26</span></li>
+          <li>FF<sub>16</sub> = 240 + 15 = <span class="sol">255</span></li>
+          <li>123<sub>4</sub> = 16 + 8 + 3 = <span class="sol">27</span></li>
+        </ol>
+      </div>
+
+      <div class="esercizio">
+        <h3>B · Dal decimale</h3>
+        <ol>
+          <li>25<sub>10</sub> → resti dall'alto: 1, 0, 0, 1, 1 → letti dal basso: <span class="sol">11001<sub>2</sub></span></li>
+          <li>40<sub>10</sub> → resti dall'alto: 0, 0, 0, 1, 0, 1 → letti dal basso: <span class="sol">101000<sub>2</sub></span></li>
+          <li>100<sub>10</sub> → resti dall'alto: 4, 4, 1 → letti dal basso: <span class="sol">144<sub>8</sub></span></li>
+          <li>75<sub>10</sub> → resti dall'alto: 3, 1, 1 → letti dal basso: <span class="sol">113<sub>8</sub></span></li>
+          <li>200<sub>10</sub> → resti dall'alto: 8, C → letti dal basso: <span class="sol">C8<sub>16</sub></span></li>
+          <li>300<sub>10</sub> → resti dall'alto: C, 2, 1 → letti dal basso: <span class="sol">12C<sub>16</sub></span></li>
+          <li>30<sub>10</sub> → resti dall'alto: 2, 3, 1 → letti dal basso: <span class="sol">132<sub>4</sub></span></li>
+          <li>50<sub>10</sub> → resti dall'alto: 2, 0, 3 → letti dal basso: <span class="sol">302<sub>4</sub></span></li>
+        </ol>
+      </div>
+
+      <div class="esercizio">
+        <h3>C · Passando dal decimale</h3>
+        <ol>
+          <li>35<sub>8</sub> = 29<sub>10</sub> = <span class="sol">11101<sub>2</sub></span></li>
+          <li>2B<sub>16</sub> = 43<sub>10</sub> = <span class="sol">53<sub>8</sub></span></li>
+          <li>1111<sub>2</sub> = 15<sub>10</sub> = <span class="sol">F<sub>16</sub></span></li>
+          <li>33<sub>4</sub> = 15<sub>10</sub> = <span class="sol">17<sub>8</sub></span></li>
+        </ol>
+      </div>
+
+      <div class="esercizio">
+        <h3>D · Somme</h3>
+        <ol>
+          <li>101<sub>2</sub> + 10<sub>2</sub> = <span class="sol">111<sub>2</sub></span> (5 + 2 = 7)</li>
+          <li>1011<sub>2</sub> + 101<sub>2</sub> = <span class="sol">10000<sub>2</sub></span> (11 + 5 = 16)</li>
+          <li>1101<sub>2</sub> + 1011<sub>2</sub> = <span class="sol">11000<sub>2</sub></span> (13 + 11 = 24)</li>
+          <li>10110<sub>2</sub> + 1111<sub>2</sub> = <span class="sol">100101<sub>2</sub></span> (22 + 15 = 37)</li>
+        </ol>
+      </div>
+
+      <div class="esercizio">
+        <h3>E · Sottrazioni</h3>
+        <ol>
+          <li>111<sub>2</sub> − 10<sub>2</sub> = <span class="sol">101<sub>2</sub></span> (7 − 2 = 5)</li>
+          <li>1011<sub>2</sub> − 110<sub>2</sub> = <span class="sol">101<sub>2</sub></span> (11 − 6 = 5)</li>
+          <li>1100<sub>2</sub> − 101<sub>2</sub> = <span class="sol">111<sub>2</sub></span> (12 − 5 = 7)</li>
+          <li>11010<sub>2</sub> − 1011<sub>2</sub> = <span class="sol">1111<sub>2</sub></span> (26 − 11 = 15)</li>
+          <li>10000<sub>2</sub> − 1<sub>2</sub> = <span class="sol">1111<sub>2</sub></span> (16 − 1 = 15)</li>
+        </ol>
+      </div>
+
+      <nav class="doc-nav" aria-label="Navigazione tra le dispense">
+        <a href="sistemi-di-numerazione.html">
+          <span class="dir">Indietro</span>
+          <span class="ttl">I sistemi di numerazione</span>
+        </a>
+        <a class="next" href="codifica-informazione.html">
+          <span class="dir">Avanti</span>
+          <span class="ttl">La codifica dell'informazione &rarr;</span>
+        </a>
+      </nav>
+
+    </article>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-bottom" style="margin-top:0;border-top:0">
+    <span>Prof. Alessandro Olivieri · ITT U. Midossi</span>
+    <span><a href="index.html">Torna al biennio</a></span>
+  </div>
+</footer>
+
+<button class="to-top" type="button" aria-label="Torna in cima">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+<script src="../assets/js/app.js"></script>
+</body>
+</html>
